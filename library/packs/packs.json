@@ -1,6 +1,13 @@
 {
  "about": "6판 주제 팩과 목적별 이야기 흐름. 주제 팩 = 틀, 색, 숫자 출처, 글 규칙, 자주 쓰는 설명 유형과 그림 재료 묶음. 이야기 흐름 = 덱 목적별 장 차례(장마다 설명 유형 후보). 숫자는 들어 있지 않음(숫자는 사실표에서).",
  "flows": {
+  "mer": {"name": "메르식 해설", "use": "사건 하나를 처음 듣는 사람에게 풀고 판단까지 데려감(메르 블로그 전 편 전개 분석, rules/plan.md 판 4). 원글이 있으면 원글 차례를 그대로 씀",
+   "steps": [{"role": "열기", "types": ["kpi", "event", "proof"], "note": "지금 일어난 일 한 줄과 지금 숫자. 목록 장 금지"},
+             {"role": "전제", "types": ["define", "event", "layer"], "note": "이걸 알려면 먼저 알아야 할 정의와 내력. 과거로 갔으면 지금으로 돌아옴"},
+             {"role": "구조", "types": ["cause", "proc", "inside", "layer"], "note": "원리와 원인. 따지기와 한 장씩 번갈아 쌓음. 비유는 그림, 이름표로"},
+             {"role": "따지기", "types": ["pair", "multi", "trend", "rank"], "note": "주장 바로 옆 숫자 비교쌍(A 대 B), 쟁점, 반전"},
+             {"role": "파급", "types": ["cause", "route", "region", "branch"], "note": "결과와 시나리오. 세계에서 한국으로 좁혀 옴. 예상 반론 하나"},
+             {"role": "닫기", "types": ["tiles", "branch", "ask"], "note": "판단 + 조건 붙은 전망(~이면 ~), 남은 물음은 토의로"}]},
   "report": {"name": "보고", "use": "한 일의 결과를 윗사람에게 알리고 확인을 받음",
    "steps": [{"role": "결론", "types": ["kpi", "tiles"], "note": "가장 중요한 숫자 하나와 한 줄 결론"},
              {"role": "바뀐 것", "types": ["pair", "multi"], "note": "前과 現을 같은 기준으로 나란히"},
@@ -35,7 +42,7 @@
              {"role": "확인 질문", "types": ["ask"], "note": "스스로 답해 볼 질문"}]}
  },
  "packs": {
-  "econ": {"name": "경제", "frame": "ecom", "skin": "ecom", "flows": ["explain", "report"],
+  "econ": {"name": "경제", "frame": "ecom", "skin": "ecom", "flows": ["mer", "explain", "report"],
    "sources": ["FRED(미국 세인트루이스 연준)", "한국은행 ECOS", "그 밖 공식 통계 기관 발표"], "source_rule": "출처 칸에 기관, 계열 이름, 기준일. ecs.py series · fetch 로 받은 숫자만",
    "terms": "terms/glossary.json", "series": "data/series_ids.json",
    "types": ["trend", "rank", "share", "cause", "event", "route", "region", "kpi"],

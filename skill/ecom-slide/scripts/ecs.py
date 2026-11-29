@@ -655,6 +655,68 @@ def lint(deck, lib):
 AI_TONE = [("꼭대기", "고점"), ("고원", "지속 구간"), ("방아쇠", "요인"), ("체력", "성장 여력"), ("웃돈", "프리미엄"), ("쉽게 말해", "(지움)"),
            ("한 줄로", "(지움)"), ("핵심은", "(지움)"), ("결국", "(지움)"), ("주목할 점은", "(지움)"), ("사실상", "(지움)"), ("좁힘", "축소"),
            ("함께 인하", "동반 인하"), ("한국 먼저", "한국 선제 인상"), ("넉 달째", "4개월 연속"), ("内", "")]
+# 8판 AI 말투 사전 — rules/tone.json(11유형, write.md 「AI 말투 정제」). 파일이 없으면 위 AI_TONE 으로
+_TONE = {}
+
+
+def tone_rules(lib):
+    key = str(lib)
+    if key in _TONE:
+        return _TONE[key]
+    t = load(Path(lib) / "rules" / "tone.json") if lib else None
+    if t and t.get("words"):
+        words = []
+        for w in t["words"]:
+            try:
+                words.append((re.compile(w["re"]), w["fix"], w.get("type", ""), w.get("sev", "확인할 것")))
+            except re.error:
+                continue
+        head = {}
+        for k, v in (t.get("head_checks") or {}).items():
+            try:
+                head[k] = re.compile(v)
+            except re.error:
+                continue
+        _TONE[key] = {"words": words, "labels": set(t.get("labels") or []), "head": head}
+    else:
+        _TONE[key] = {"words": [(re.compile(re.escape(w)), rep, "", "고칠 것") for w, rep in AI_TONE], "labels": set(), "head": {}}
+    return _TONE[key]
+
+
+def tone8(s, add, i, lib):
+    """AI 말투 11유형 — 보이는 글(foot, note 빼고)에 사전 대조 + 헤드 꼴(분열문, 이유 도치, 변환 공식, 따옴표 말, 값 나열) + 접속어 제목"""
+    T = tone_rules(lib)
+    vis = [(k2, plain(x)) for k2, x in strings_of({k: v for k, v in s.items() if k not in ("foot", "note")}) if k2 not in NO_VIS]
+    alltxt = " ".join(x for _, x in vis)
+    seen = set()
+    for rx, fix, ty, sev in T["words"]:
+        for m in rx.finditer(alltxt):
+            w = m.group(0).strip()
+            if (ty, w) in seen:
+                continue
+            seen.add((ty, w))
+            add(i, "AI 말투", sev, f"{ty} 「{w}」 → {fix}".strip())
+            break
+    for _, x in vis:
+        if x.strip() in T["labels"]:
+            add(i, "AI 말투", "고칠 것", f"T11 접속어 제목 「{x.strip()}」 → 내용 이름(시사점, 쟁점, 원인)")
+            break
+    h = s.get("head")
+    h = plain(" ".join(map(str, h)) if isinstance(h, list) else h or "")
+    hc = T["head"]
+    if not h or not hc:
+        return
+    for key, ty, why in (("cleft", "T4", "분열문(「핵심은, 문제는 ~임」) — 주어와 서술을 바로 이음"),
+                         ("reason_end", "T5", "「~하는 이유임」 도치 — 「그래서 ~임」 순방향으로"),
+                         ("slogan_to", "T5", "「A에서 B로」로 끝남 — 이동, 전환 같은 동사로 문장을 맺음"),
+                         ("quote", "T9", "따옴표로 묶은 말 — 인용이면 출처 각주, 지은 말이면 표준 용어로")):
+        m = hc.get(key) and hc[key].search(h)
+        if m:
+            add(i, "AI 말투", "확인할 것", f"{ty} 헤드 「{m.group(0).strip()[:20]}」 {why}")
+    if hc.get("num") and len([x for x in hc["num"].findall(re.sub(r"\d{4}\.\d{2}(\.\d{2})?", "", h))]) >= 4:
+        add(i, "AI 말투", "확인할 것", "T10 헤드에 단위 붙은 값이 4개 이상 — 뜻 한 문장으로, 값은 차트와 본문에")
+
+
 # 6판 글 규칙(문체 사전) — rules/write.md 「6판 고친 방식」
 BEFORE_AFTER = re.compile(r"(변경|개선|도입|적용|교체|전환)\s*(전|후)(?![가-힣])")
 FRAC = re.compile(r"\d+\s*분의\s*\d+")
@@ -825,9 +887,7 @@ def lint3(deck, lib, extra=None):
                 add(i, "판 2 칸", "고칠 것", f"`{f}` — {why}")
         txt = strings_of(s)
         alltxt = " ".join(t for _, t in txt)
-        for w, rep in AI_TONE:
-            if w and w in alltxt:
-                add(i, "AI 말투", "고칠 것", f"「{w}」 → {rep}")
+        tone8(s, add, i, lib)
         style6(s, k, txt, add, i)
         structure6(s, k, txt, add, i)
         if INVEST.search(alltxt):
