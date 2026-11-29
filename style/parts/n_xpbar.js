@@ -56,7 +56,7 @@ ECOM.parts.xpdots = function (bd, s, ctx) {
     T(g, cx, pos ? y - 19 : y + 29, X.sg(v, dec), { 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: pos ? C.dark : C.cmp }) });
   var mean = sum / n, gm = h.at(svg, 100 + n * 110, { 'data-fx': 'fade' });
   E('line', { x1: x0, x2: x1, y1: Y(mean), y2: Y(mean), stroke: C.main, 'stroke-width': 2.2, 'stroke-dasharray': '8 5' }, gm); E('rect', { x: x0 + 8, y: cT - 4, width: 190, height: 26, rx: 13, fill: C.g08 }, gm); T(gm, x0 + 103, cT + 14, '점선 = 평균 ' + X.sg(mean, dec, u), { 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: C.main });
-  if (s.stats !== false) { var tl = s.tiles || [{ label: '기준을 웃돈 횟수', value: up + '회', sub: n + '회 중' }, { label: '기준을 밑돈 횟수', value: dn + '회', sub: n + '회 중' }, { label: '평균 차이', value: X.sg(mean, dec, u), sub: (s.baseName || '기준') + ' 대비' }],
+  if (s.stats !== false) { var tl = s.tiles || [{ label: '기준을 넘은 횟수', value: up + '회', sub: n + '회 중' }, { label: '기준을 밑돈 횟수', value: dn + '회', sub: n + '회 중' }, { label: '평균 차이', value: X.sg(mean, dec, u), sub: (s.baseName || '기준') + ' 대비' }],
       gt = h.at(svg, 160 + n * 110, { 'data-fx': 'fade' }), tw = (1168 - 2 * 20) / 3, ty = 402, th = 104;
     tl.slice(0, 3).forEach(function (t, i) { var tx = i * (tw + 20); E('rect', { x: tx, y: ty, width: tw, height: th, rx: 12, fill: i === 2 ? C.dark : C.paper }, gt);
       T(gt, tx + 22, ty + 32, t.label, { 'font-size': 14, 'font-weight': 600, fill: i === 2 ? C.on : C.cmp }); T(gt, tx + 22, ty + 82, t.value, { 'font-size': 38, 'font-weight': 700, fill: i === 2 ? '#fff' : C.dark });

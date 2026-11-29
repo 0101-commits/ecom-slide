@@ -128,20 +128,20 @@ tot = cpi[2] / wti[2]
 head = f"원유가 **1년 새 {wti[2]:.1f}%** 오르는 동안 휘발유 · 생산자물가를 거쳐 **소비자물가는 {cpi[2]:.1f}%** 오르는 데 그쳐 고리마다 전달 폭이 줄어드는 모습임"
 add("N051", "czchain", "F05", "가로 사슬 + 고리 숫자", "유가 → 휘발유 → 생산자물가 → 소비자물가",
     {"wti": wti[2], "gas": gas[2], "ppi": ppi[2], "cpi": cpi[2], "ratio_total": round(tot, 3)},
-    {"eyebrow": {"group": "물가 전파", "topic": "원유에서 소비자물가까지 가격이 번지는 길", "basis": "각 지표 자료 마지막 시점의 1년 전 대비, 단위: %"}, "head": head, "shape": "circle", "nodes": nodes, "lks": links,
+    {"eyebrow": {"group": "물가 전파", "topic": "원유에서 소비자물가까지 가격이 전파되는 경로", "basis": "각 지표 자료 마지막 시점의 1년 전 대비, 단위: %"}, "head": head, "shape": "circle", "nodes": nodes, "lks": links,
      "total": {"text": f"끝까지 가면 {wti[2]:.1f}% → {cpi[2]:.1f}% (×{tot:.2f})"},
      "foot": foot(["1) 고리 숫자 = 뒤 지표 변화율 ÷ 앞 지표 변화율", "2) 지표마다 자료 시점이 달라 마지막 시점 기준(원유 · 휘발유는 일 · 주 자료)"], "FRED(DCOILWTICO · GASREGW · PPIACO · CPIAUCSL)")})
 
-# ===== N052 갈래(하나 → 셋) =====
+# ===== N052 분기(하나 → 셋) =====
 leaves = [
     {"name": "30년 모기지 금리", "value": f"{mort[0]:.2f}%", "sub": f"1년 전 {mort[1]:.2f}%", "rel": sg(mort[2], 2) + "%p"},
     {"name": "케이스-실러 주택가격", "value": f"{hp[0]:.1f}", "sub": "지수 · 1년 전 " + f"{hp[1]:.1f}", "rel": sg(hp[2]) + "%"},
     {"name": "구인 건수", "value": f"{jolts[0] / 1000:.2f}백만 건", "sub": f"1년 전 {jolts[1] / 1000:.2f}백만 건", "rel": sg(jolts[2] / 1000, 2) + "백만"},
 ]
 head = f"30년 국채금리가 **1년 새 {d30[2]:.2f}%p** 올라 {d30[0]:.2f}%가 되자 **모기지 금리는 {mort[0]:.2f}%** 로 뛰고 주택가격 · 구인 쪽으로 번짐"
-add("N052", "czfan", "F05", "갈래(하나 → 셋)", "장기금리가 모기지 · 주택 · 구인으로",
+add("N052", "czfan", "F05", "분기(하나 → 셋)", "장기금리가 모기지 · 주택 · 구인으로",
     {"d30": d30[0], "d30_chg": d30[2], "mort": mort[0], "hp": hp[0], "jolts": jolts[0]},
-    {"eyebrow": {"group": "금리 전파", "topic": "장기금리 하나가 세 곳으로 갈라지는 길", "basis": "수준과 1년 전 대비 변화"}, "head": head, "mode": "out",
+    {"eyebrow": {"group": "금리 전파", "topic": "장기금리 하나가 세 곳으로 분기되는 경로", "basis": "수준과 1년 전 대비 변화"}, "head": head, "mode": "out",
      "hub": {"tag": "원인", "name": "미국 국채 30년물 금리", "value": f"{d30[0]:.2f}%", "sub": f"1년 전 {d30[1]:.2f}% 대비 {sg(d30[2], 2)}%p"}, "leaves": leaves,
      "foot": foot(["1) 띠 위 이름표 = 각 지표의 1년 전 대비 변화(%p · % · 백만 건)", "2) 같은 시기 변화를 나란히 놓은 것으로 인과의 크기는 아님"], "FRED(DGS30 · MORTGAGE30US · CSUSHPINSA · JTSJOL)")})
 
@@ -154,7 +154,7 @@ leaves = [
 head = f"물가 **{cpi[2]:.1f}%** · 모기지 금리 **{mort[0]:.2f}%** · 휘발유 {gas[0]:.2f}달러가 한곳에 모여 **소비자심리는 {sent[0]:.1f}**로 1년 새 {abs(sent[2]):.1f}포인트 내려앉음"
 add("N053", "czfan", "F05", "합류(셋 → 하나)", "세 부담이 모여 소비자심리로",
     {"cpi": cpi[2], "mort": mort[0], "gas": gas[0], "sent": sent[0], "sent_chg": sent[2]},
-    {"eyebrow": {"group": "가계 심리", "topic": "세 가지 부담이 소비자심리로 모이는 길", "basis": "수준과 1년 전 대비 변화"}, "head": head, "mode": "in",
+    {"eyebrow": {"group": "가계 심리", "topic": "세 가지 부담이 소비자심리로 수렴되는 경로", "basis": "수준과 1년 전 대비 변화"}, "head": head, "mode": "in",
      "hub": {"tag": "결과", "name": "미시간대 소비자심리지수", "value": f"{sent[0]:.1f}", "sub": f"1년 전 {sent[1]:.1f} 대비 {sg(sent[2])}포인트"}, "leaves": leaves,
      "foot": foot(["1) 같은 시기 값을 모아 놓은 것으로 심리 하락의 몫을 나눈 것은 아님", "2) 소비자물가 상승률 = 지수의 1년 전 같은 달 대비"], "FRED(CPIAUCSL · MORTGAGE30US · GASREGW · UMCSENT)")})
 
@@ -234,7 +234,7 @@ add("N056", "pipe", "F05", "정책 전파 배관", "금리가 움직인 순서�
      "foot": foot(["1) +1%p 넘은 달 = 2021.01 월평균보다 1%p 이상 높아진 첫 달, 정점 = 이후 월평균 최고", "2) 10년물 정점은 자료 마지막 달(진행 중)"], "FRED(DGS2 · DGS10 · FEDFUNDS), 한국은행 ECOS(기준금리)", "2026-10-31")})
 
 # ===== N057 물고기뼈 =====
-head = f"소비자물가 **{cpi[2]:.1f}%** 상승의 뒤에는 원유 **{sg(wti[2], 0)}%** · 밀 **{sg(wheat[2], 0)}%** · 구리 **{sg(cop[2], 0)}%** 등 원재료 가격이 오른 여섯 갈래가 있음"
+head = f"소비자물가 **{cpi[2]:.1f}%** 상승의 뒤에는 원유 **{sg(wti[2], 0)}%** · 밀 **{sg(wheat[2], 0)}%** · 구리 **{sg(cop[2], 0)}%** 등 원재료 가격이 오른 여섯 요인이 있음"
 bones = [
     {"name": "에너지(WTI 원유)", "value": sg(wti[2]) + "%", "sub": f"{wti[0]:.1f}달러/배럴"},
     {"name": "식량(밀)", "value": sg(wheat[2]) + "%", "sub": f"{wheat[0]:.0f}달러/톤"},
@@ -243,7 +243,7 @@ bones = [
     {"name": "주거(주택가격)", "value": sg(hp[2]) + "%", "sub": f"케이스-실러 {hp[0]:.1f}"},
     {"name": "달러 가치", "value": sg(usd[2]) + "%", "sub": f"달러지수 {usd[0]:.1f}"},
 ]
-add("N057", "czfish", "F05", "물고기뼈 원인도", "소비자물가 상승의 여섯 갈래",
+add("N057", "czfish", "F05", "물고기뼈 원인도", "소비자물가 상승의 여섯 요인",
     {"cpi": cpi[2], "wti": wti[2], "wheat": wheat[2], "cu": cop[2], "m2": m2[2], "hp": hp[2], "usd": usd[2]},
     {"eyebrow": {"group": "물가 원인", "topic": "소비자물가 상승 옆에 놓인 여섯 가지 변화", "basis": "1년 전 대비 변화, 단위: %"}, "head": head, "bones": bones,
      "foot": foot(["1) 각 가지 숫자 = 지표의 1년 전 대비 변화, 같은 시기 변화를 나열한 것으로 원인의 크기는 아님", "2) 소비자물가 상승률은 지수의 1년 전 같은 달 대비"], "FRED(CPIAUCSL · DCOILWTICO · PWHEAMTUSDM · PCOPPUSDM · M2SL · CSUSHPINSA · DTWEXBGS)")})
@@ -290,7 +290,7 @@ for i in range(3):
 head = f"원/달러 환율 **{fx[-1]:,.0f}원**에서 소비자물가 **{kc[-1]:.2f}%** · 기준금리 **{kr[-1]:.2f}%** · 국고채 10년 **{k10[-1]:.2f}%** 로 이어지는 한국 사슬의 최근 2년 흐름"
 add("N059", "czchain", "F05", "사슬 + 고리별 작은 선", "환율 → 물가 → 기준금리 → 장기금리(한국)",
     {"fx": fx[-1], "cpi": kc[-1], "rate": kr[-1], "k10": k10[-1], "corr": [l["text"] for l in links]},
-    {"eyebrow": {"group": "한국 사슬", "topic": "한국의 환율 · 물가 · 금리가 이어지는 길", "basis": "최근 24개월 월 자료"}, "head": head, "shape": "card", "nodes": nodes, "lks": links,
+    {"eyebrow": {"group": "한국 사슬", "topic": "한국의 환율 · 물가 · 금리가 연결되는 경로", "basis": "최근 24개월 월 자료"}, "head": head, "shape": "card", "nodes": nodes, "lks": links,
      "foot": foot(["1) 고리 숫자 = 2021.01 이후 월 값의 상관계수(인과의 세기가 아님)", "2) 국고채 10년은 OECD 월 자료로 마지막 달이 2026.09"], "한국은행 ECOS(기준금리 · 소비자물가), FRED(EXKOUS · IRLTLT01KRM156N)", "2026-10-31")})
 
 # ===== N060 충격 동심원 (2020.03) =====

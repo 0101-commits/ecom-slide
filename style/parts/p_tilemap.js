@@ -66,7 +66,7 @@ function build(bd, s, ctx, grid, mode) {
     T(g, x + 16, y + 26, k, { 'font-size': 13, 'font-weight': 700, fill: P.mute }); T(g, x + 16, y + 52, name, { 'font-size': 16, 'font-weight': 700, fill: P.ink });
     T(g, x + 16, y + 92, big, { 'font-size': 32, 'font-weight': 800, fill: P.main, 'letter-spacing': '-.02em' }); if (sub) T(g, x + 16 + h.textW(big, 32, 1) + 6, y + 92, sub, { 'font-size': 14, fill: P.mute }) }
   if (cats) {
-    var y = 6; T(svg, px, y + 14, s.cap || '갈래별 칸 수', { 'font-size': 14, 'font-weight': 700, fill: P.main, 'data-at': 1900, 'data-fx': 'fade' }); y += 30;
+    var y = 6; T(svg, px, y + 14, s.cap || '유형별 칸 수', { 'font-size': 14, 'font-weight': 700, fill: P.main, 'data-at': 1900, 'data-fx': 'fade' }); y += 30;
     s.cats.forEach(function (c, i) { var mem = ids.filter(function (id) { return val(id) === c.k }), col = c.c || cp[i % cp.length], ln = h.wrap(mem.join('  '), 13.5, PW - 32), hh = 62 + ln.length * 20, g = E('g', { 'data-at': 1900 + i * 180, 'data-fx': 'rise', 'data-key': c.label }, svg);
       E('rect', { x: px, y: y, width: PW, height: hh, rx: 12, fill: dk ? Cd.g08 : '#fff', stroke: P.line }, g); E('rect', { x: px + 16, y: y + 16, width: 18, height: 12, rx: 3, fill: col, stroke: P.line }, g);
       T(g, px + 42, y + 28, c.label, { 'font-size': 16, 'font-weight': 700, fill: P.ink }); T(g, px + PW - 16, y + 30, mem.length + (us ? '개 주' : '곳'), { 'text-anchor': 'end', 'font-size': 22, 'font-weight': 800, fill: P.main });

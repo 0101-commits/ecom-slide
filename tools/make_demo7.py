@@ -64,7 +64,7 @@ mp = {"kind": "fullmap", "form": "zoom", "layout": "zoom", "region": [[34.0, 14.
 
 # 5. 갈래 나무 : 갈래 색 + 보기 단추(모두, 갈래마다)
 tree = {"kind": "tree", "concept": "개념도",
-        "eyebrow": {"group": "정리", "topic": "기준금리 경로 세 갈래", "basis": f"{kr_r[0]} 기준, 방향만 표시"},
+        "eyebrow": {"group": "정리", "topic": "기준금리 경로 세 시나리오", "basis": f"{kr_r[0]} 기준, 방향만 표시"},
         "head": f"한국 기준금리({kr_r[1]:.2f}%)가 내려가면 대출 부담은 줄지만 원화 약세 압력이 커지고, 동결하면 지금 균형이 이어지며, 올리면 물가는 잡히지만 경기 부담이 커짐",
         "root": {"title": f"{kr_r[0]} 현재", "value": f"{kr_r[1]:.2f}%", "sub": "한국은행 기준금리"},
         "branches": [{"title": "인하", "sub": "경기 부양 쪽", "leaves": [{"title": "대출 금리", "text": "변동 금리 대출 이자 부담 감소", "value": "하락"}, {"title": "원/달러 환율", "text": "미국과 금리 차이가 벌어져 원화 약세 압력", "value": "상승 압력"}]},

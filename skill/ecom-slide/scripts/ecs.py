@@ -444,12 +444,12 @@ def cmd_table(a):
     if not d:
         say({"error": "outline.json · deck.json 이 없어요"}, 1)
     if d.get("schema") == 3 or any(isinstance(x.get("eyebrow"), dict) for x in d.get("slides", [])):
-        rows = ["| # | 종류 | 묶음 | 주제 | 헤드메시지 | 넘김 · 바뀜 |", "|---|---|---|---|---|---|"]
+        rows = ["| # | 자리 | 종류 | 묶음 | 주제 | 헤드메시지 | 넘김 · 바뀜 |", "|---|---|---|---|---|---|---|"]
         for i, x in enumerate(d["slides"], 1):
             e = x.get("eyebrow") or {}
             e = e if isinstance(e, dict) else {"group": e}
             pg = x.get("appendix") or i
-            rows.append(f"| {pg} | {x.get('kind')} | {e.get('group', '')} | {e.get('topic', '') or plain(x.get('title', ''))} | {plain(x.get('head', ''))[:60]} | {x.get('transition', '') or ''}{' · 바뀜 ' + str(len(x['beats'])) if x.get('beats') else ''} |")
+            rows.append(f"| {pg} | {x.get('role', '')} | {x.get('kind')} | {e.get('group', '')} | {e.get('topic', '') or plain(x.get('title', ''))} | {plain(x.get('head', ''))[:60]} | {x.get('transition', '') or ''}{' · 바뀜 ' + str(len(x['beats'])) if x.get('beats') else ''} |")
         (p / "work" / "plan_table.md").write_text("\n".join(rows), encoding="utf-8")
         print("\n".join(rows))
         say({"ok": True, "slides": len(d["slides"]), "file": str(p / "work" / "plan_table.md")})

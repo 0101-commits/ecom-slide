@@ -103,13 +103,13 @@ LAY.sunburst = function (bd, s, ctx) {
     grp[L.i].push(E('rect', { x: L.right ? ex : ex - 300, y: L.y, width: 300, height: L.hh, rx: 10, fill: ctx.dark ? P.g08 : P.paper, stroke: tcol, 'stroke-width': 0, 'data-at': (L.at || 600) + 60, 'data-fx': 'fade', 'data-ms': 200 }, svg));
     grp[L.i].push(E('rect', { x: L.right ? ex : ex + 300 - 5 - 300, y: L.y, width: 5, height: L.hh, rx: 2.5, fill: tcol, 'data-at': (L.at || 600) + 60, 'data-fx': 'fade', 'data-ms': 200 }, svg));
     var tg = E('g', { 'data-at': (L.at || 600) + 120, 'data-fx': 'fade', 'data-ms': 260 }, svg), anc = L.right ? 'start' : 'end', tx = ex + sg * 18, yy = L.y + 9;
-    if (L.br) { h.T(tg, tx, yy + 13, L.br + ' 갈래', { 'text-anchor': anc, 'font-size': 12.5, 'font-weight': 700, fill: L.tc }); yy += 18 }
+    if (L.br) { h.T(tg, tx, yy + 13, L.br + ' 가지', { 'text-anchor': anc, 'font-size': 12.5, 'font-weight': 700, fill: L.tc }); yy += 18 }
     h.T(tg, tx, yy + 15, L.t1, { 'text-anchor': anc, 'font-size': 15.5, 'font-weight': 700, fill: P.ink }); yy += 21;
     if (L.t2) { h.T(tg, tx, yy + 15, L.t2, { 'text-anchor': anc, 'font-size': 17, 'font-weight': 700, fill: P.dark }); yy += 21 }
     L.tx.forEach(function (t) { h.T(tg, tx, yy + 12, t, { 'text-anchor': anc, 'font-size': 13, fill: P.sub }); yy += 17 });
     grp[L.i].push(path, dot, tg) });
   // 읽는 법
-  var cap = '중심 = ' + (rt.title || '뿌리') + (rt.sub ? '(' + rt.sub + ')' : '') + ' · 안쪽 고리 = 갈래 · 바깥 고리 = 세부 항목' + (prop ? ' · 조각 크기 = 값의 절댓값' : '');
+  var cap = '중심 = ' + (rt.title || '뿌리') + (rt.sub ? '(' + rt.sub + ')' : '') + ' · 안쪽 고리 = 가지 · 바깥 고리 = 세부 항목' + (prop ? ' · 조각 크기 = 값의 절댓값' : '');
   h.T(svg, 584, 502, cap, { 'text-anchor': 'middle', 'font-size': 12.5, fill: P.mute, 'data-at': 600, 'data-fx': 'fade' });
   beat(ctx.root, grp, s) };
 

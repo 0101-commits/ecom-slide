@@ -8,7 +8,7 @@ ECOM.parts.scicicle = function (bd, s, ctx) {
   var svg = ctx.svg(512), L1 = (s.level1 || []).slice(0, 4), rt = s.root || {}, u = s.unit || '', dec = s.dec != null ? s.dec : 1, X0 = 124, W = 1168 - X0, GAP = 3;
   if (!L1.length) return;
   var tot1 = L1.reduce(function (a, b) { return a + (+b.p || 0) }, 0) || 100, leaves = [], x = X0;
-  var rows = [['사건', 4, 60], ['1단 갈래', 82, 92], ['2단 갈래', 186, 92], [s.resTitle || '결과', 290, 58]];
+  var rows = [['사건', 4, 60], ['1단 시나리오', 82, 92], ['2단 시나리오', 186, 92], [s.resTitle || '결과', 290, 58]];
   rows.forEach(function (r, i) { var g = h.at(svg, 0, { 'data-fx': 'fade' }); T(g, 0, r[1] + r[2] / 2 + 5, r[0], { 'font-size': 14, 'font-weight': 700, fill: C.mute }) });
   var gr = h.at(svg, 100, { 'data-fx': 'fade', 'data-ms': 360 });
   E('rect', { x: X0, y: 4, width: W, height: 58, rx: 8, fill: C.dark }, gr);
