@@ -6,7 +6,7 @@
              {"role": "전제", "types": ["define", "event", "layer"], "note": "이걸 알려면 먼저 알아야 할 정의와 내력. 과거로 갔으면 지금으로 돌아옴"},
              {"role": "구조", "types": ["cause", "proc", "inside", "layer"], "note": "원리와 원인. 따지기와 한 장씩 번갈아 쌓음. 비유는 그림, 이름표로"},
              {"role": "따지기", "types": ["pair", "multi", "trend", "rank"], "note": "주장 바로 옆 숫자 비교쌍(A 대 B), 쟁점, 반전"},
-             {"role": "파급", "types": ["cause", "route", "region", "branch"], "note": "결과와 시나리오. 세계에서 한국으로 좁혀 옴. 예상 반론 하나"},
+             {"role": "파급", "types": ["cause", "route", "region", "branch"], "note": "결과와 시나리오. 넓은 범위에서 좁은 범위로 좁혀 옴. 해당하면 예상 반론"},
              {"role": "닫기", "types": ["tiles", "branch", "ask"], "note": "판단 + 조건 붙은 전망(~이면 ~), 남은 물음은 토의로"}]},
   "report": {"name": "보고", "use": "한 일의 결과를 윗사람에게 알리고 확인을 받음",
    "steps": [{"role": "결론", "types": ["kpi", "tiles"], "note": "가장 중요한 숫자 하나와 한 줄 결론"},
