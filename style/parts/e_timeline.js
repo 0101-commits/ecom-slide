@@ -44,7 +44,7 @@ function cardsLayout(bd, s, ctx) {
     h.wrap(e.desc || '', 16, cw - 36, 0).slice(0, Math.max(1, Math.floor((cy + CH - 12 - ty) / 22))).forEach(function (t, j) { T(g, cx - cw / 2 + 18, ty + 17 + j * 22, t, { 'font-size': 16, fill: sc }) });
     var pw = h.textW(e.date || '', 15, 1) + 26, pg = E('g', { 'data-key': e.title || '', 'data-at': at, 'data-fx': 'pop', 'data-ms': 360 }, svg);
     E('rect', { x: x - pw / 2, y: AY - 15, width: pw, height: 30, rx: 15, fill: hi ? P.dark : P.main }, pg); T(pg, x, AY + 5.5, e.date || '', { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: ON }) });
-  T(svg, 0, 506, anyHi ? '진한 카드 = 핵심 사건 · 위 · 아래 번갈아 시간 순서' : '카드는 위 · 아래로 번갈아 시간 순서대로 놓임', { 'font-size': 12.5, 'font-weight': 600, fill: P.mute, 'data-at': 1800, 'data-fx': 'fade' });
+  if (s.legend !== false) T(svg, 0, 506, anyHi ? '진한 카드 = 핵심 사건 · 위 · 아래 번갈아 시간 순서' : '카드는 위 · 아래로 번갈아 시간 순서대로 놓임', { 'font-size': 12.5, 'font-weight': 600, fill: P.mute, 'data-at': 1800, 'data-fx': 'fade' });
   ctx.root.setAttribute('data-gap', 380) }
 function fitV(t, w) { var z = 36; while (z > 18 && h.textW(t, z, 1) > w) z -= .5; return z }
 ECOM.parts.timeline = function (bd, s, ctx) { return s.layout === 'cards' ? cardsLayout(bd, s, ctx) : timelineDefault(bd, s, ctx) };

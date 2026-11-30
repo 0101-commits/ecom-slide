@@ -39,7 +39,7 @@ ECOM.parts.balance = function (bd, s, ctx) {
     [q.lv, q.rv].forEach(function (val, k) { var sdk = sides[k], r = rad(val), x = P[k][0], y = P[k][1];
       sdk.hang.setAttribute('x1', x); sdk.hang.setAttribute('x2', x); sdk.hang.setAttribute('y1', y); sdk.hang.setAttribute('y2', y + HG);
       sdk.og.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + (y + HG + r).toFixed(2) + ')'); sdk.c.setAttribute('r', r.toFixed(2));
-      sdk.v.textContent = fmt(val, sdk.o) + sdk.u; sdk.lb.setAttribute('y', r + 24); if (sdk.sb) sdk.sb.setAttribute('y', r + 42) });
+      sdk.v.textContent = sdk.o.text != null ? sdk.o.text : fmt(val, sdk.o) + sdk.u; sdk.lb.setAttribute('y', r + 24); if (sdk.sb) sdk.sb.setAttribute('y', r + 42) });
     if (pT) pT.textContent = q.period || '';
     if (dff) { if (dff.v) dff.v.textContent = h.nf(q.lv - q.rv, s.diff.dec == null ? 1 : s.diff.dec, { sign: s.diff.sign }) + (s.diff.unit || ''); dff.n.innerHTML = h.md(q.note || s.summary || s.concl || '') }
     shown = q }
