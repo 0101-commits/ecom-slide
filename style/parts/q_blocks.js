@@ -135,12 +135,18 @@ function bars(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], it = 
   if (b.ref) { var rx = bx + bw * b.ref.v / mx, gr = grp(svg, t0 + 400 + n * 260, b.ref.t, 'fade'); E('line', { x1: rx, x2: rx, y1: y + 4, y2: y + H - 4, stroke: C.warn, 'stroke-width': 3, 'stroke-dasharray': '9 7' }, gr); K(gr).text(rx + 10, y + 20, b.ref.t, 16, 700, 'warn') } }
 
 /* 직각 연결선 — 가로 · 세로 마디만, 꺾는 곳은 둥글게(r). o = {sw, dash, arrow, lab} */
+/* 화살 그라데이션(9판) — 시작은 옅게(22%) 끝(화살촉 쪽)은 진하게. meta.flatArrows:true 면 끔 */
+function gradStroke(g, a, b, c) { if (FLAT || !a || !b || (Math.abs(a[0] - b[0]) < .5 && Math.abs(a[1] - b[1]) < .5) || /^url/.test(c)) return c;
+  var id = 'bga' + (++shid), lg = E('linearGradient', { id: id, gradientUnits: 'userSpaceOnUse', x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, g);
+  E('stop', { offset: 0, 'stop-color': c, 'stop-opacity': .22 }, lg); E('stop', { offset: .55, 'stop-color': c, 'stop-opacity': .7 }, lg); E('stop', { offset: 1, 'stop-color': c, 'stop-opacity': 1 }, lg); return 'url(#' + id + ')' }
+var FLAT = false;
 function link(g, pts, tn, o) { o = o || {}; var r = o.r || 8, d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
   for (var i = 1; i < pts.length - 1; i++) { var a = pts[i - 1], b = pts[i], c = pts[i + 1], dx0 = Math.sign(b[0] - a[0]), dy0 = Math.sign(b[1] - a[1]), dx1 = Math.sign(c[0] - b[0]), dy1 = Math.sign(c[1] - b[1]);
     var rr = Math.min(r, (Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1])) / 2, (Math.abs(c[0] - b[0]) + Math.abs(c[1] - b[1])) / 2);
     d += ' L' + (b[0] - dx0 * rr).toFixed(1) + ',' + (b[1] - dy0 * rr).toFixed(1) + ' Q' + b[0].toFixed(1) + ',' + b[1].toFixed(1) + ' ' + (b[0] + dx1 * rr).toFixed(1) + ',' + (b[1] + dy1 * rr).toFixed(1) }
   var z = pts[pts.length - 1], y0 = pts[pts.length - 2]; d += ' L' + z[0].toFixed(1) + ',' + z[1].toFixed(1);
-  E('path', { d: d, fill: 'none', stroke: col(tn || 'g65'), 'stroke-width': o.sw || 3, 'stroke-dasharray': o.dash ? '9 7' : null }, g);
+  var stc = col(tn || 'g65'), sk = o.arrow && !o.flat ? gradStroke(g, pts[0], z, stc) : stc;
+  E('path', { d: d, fill: 'none', stroke: sk, 'stroke-width': o.sw || 3, 'stroke-dasharray': o.dash ? '9 7' : null }, g);
   if (o.arrow) { var ux = Math.sign(z[0] - y0[0]), uy = Math.sign(z[1] - y0[1]), s = 9; E('path', { d: 'M' + z[0] + ',' + z[1] + 'L' + (z[0] - ux * s * 1.4 - uy * s * .8) + ',' + (z[1] - uy * s * 1.4 - ux * s * .8) + 'L' + (z[0] - ux * s * 1.4 + uy * s * .8) + ',' + (z[1] - uy * s * 1.4 + ux * s * .8) + 'Z', fill: col(tn || 'g65') }, g) } }
 
 /* timeline : 시간 축 + 사건 카드 + 국면 띠 — t0 · t1 · events[{at, t, d, s, side:'up|down', tone, dx, w}] · phases[{a, b, t, tone}] · ticks[[값, 글]] · ew · pad */
@@ -213,7 +219,7 @@ function nodes(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols
   (chd || []).forEach(function (nm, c) { var st = nm.charAt(0) === '*'; nm = nm.replace(/^\*/, ''); k0.rect(x0 + c * (cw + gx), y, cw, 30, st ? 'gdk' : 'g18'); k0.text(x0 + c * (cw + gx) + cw / 2, y + 20, nm, 16, 700, st ? 'white' : 'gdk', 'middle') });
   var N = {}, gE = grp(svg, t0 + 200 + (b.nodes || []).length * 220, null, 'fade');
   (b.nodes || []).forEach(function (n, i) { var g = grp(svg, t0 + 150 + i * 220, n.t), k = K(g), cs = n.cs || 1, rs = n.rs || 1, nx = x0 + n.c * (cw + gx), nw = cw * cs + gx * (cs - 1), ny = rowy[n.r], nhh = rowy[n.r + rs - 1] + nh - ny, ts = tone(n.tone), st = n.tone === 'strong';
-    k.rect(nx, ny, nw, nhh, ts[0]); var items = [[n.t, b.fs || (nw >= 190 && nhh >= 84 ? 20 : 18), 700, ts[1]]]; if (n.fig) items.unshift([n.fig, 26, 800, st ? 'white' : 'gdk']); if (n.s) items.push([n.s, 16, 400, ts[2]]);
+    var nr = k.rect(nx, ny, nw, nhh, ts[0]); if (lanes && !n.tone) { nr.setAttribute('fill', '#FFFFFF'); nr.setAttribute('stroke', '#BFD6CB'); nr.setAttribute('stroke-width', 1.5) } var items = [[n.t, b.fs || (nw >= 190 && nhh >= 84 ? 20 : 18), 700, ts[1]]]; if (n.fig) items.unshift([n.fig, 26, 800, st ? 'white' : 'gdk']); if (n.s) items.push([n.s, 16, 400, ts[2]]);
     var icx = 0; if (n.icon) { var isz = n.isz || (nhh >= 70 ? 34 : 26); iconSvg(g, n.icon, nx + 12, ny + (nhh - isz) / 2, isz, st ? 'gon' : 'g'); icx = isz + 10 }
     k.stack(nx + icx, ny, nw - icx, nhh, items, { pad: 12, gap: 4 }); if (n.badge) k.chip(nx + 10, ny - 12, n.badge, 'warn', 'white', 13, 22);
     N[n.id] = [nx, ny, nw, nhh, n.c, n.r] });
@@ -270,10 +276,31 @@ function matrix(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], lab
   var g0 = grp(svg, t0, null, 'fade'); K(g0).text(gx + gw / 2, y + H - 8, b.xaxis || '', 16, 600, 'mute', 'middle');
   T(g0, 0, 0, b.yaxis || '', { transform: 'translate(' + (x + 14) + ',' + (y + gh / 2) + ') rotate(-90)', 'font-size': 16, 'font-weight': 600, fill: C.mute, 'text-anchor': 'middle' }) }
 
+/* 국기(9판) — flag:us|cn|kr|jp|de|nl|tw|my|eu. 단순화한 직접 그림(출처 표기 불필요) */
+function flagSvg(g, code, x, y, size) { var w = size, hh = Math.round(size * 2 / 3), y0 = y + (size - hh) / 2, id = 'bfl' + (++shid), cp = E('clipPath', { id: id }, g); E('rect', { x: x, y: y0, width: w, height: hh, rx: 3 }, cp);
+  var f = E('g', { 'clip-path': 'url(#' + id + ')', 'data-k': 'flag' }, g); function R(a, b, c, d, fl) { E('rect', { x: x + a * w, y: y0 + b * hh, width: c * w, height: d * hh, fill: fl }, f) }
+  function star(cx, cy, r, fl, rot) { var p = []; for (var i = 0; i < 10; i++) { var a = (rot || -90) * Math.PI / 180 + i * Math.PI / 5, rr = i % 2 ? r * .42 : r; p.push((x + cx * w + rr * Math.cos(a)).toFixed(1) + ',' + (y0 + cy * hh + rr * Math.sin(a)).toFixed(1)) } E('polygon', { points: p.join(' '), fill: fl }, f) }
+  code = String(code).toLowerCase();
+  if (code === 'us') { for (var i = 0; i < 13; i++) R(0, i / 13, 1, 1 / 13 + .002, i % 2 ? '#FFFFFF' : '#B22234'); R(0, 0, .42, 7 / 13, '#3C3B6E'); for (var a = 0; a < 3; a++) for (var b2 = 0; b2 < 4; b2++) E('circle', { cx: x + (.06 + b2 * .1) * w, cy: y0 + (.09 + a * .16) * hh, r: Math.max(.8, w * .018), fill: '#FFFFFF' }, f) }
+  else if (code === 'cn') { R(0, 0, 1, 1, '#DE2910'); star(.17, .27, hh * .17, '#FFDE00'); [[.33, .1], [.4, .2], [.4, .35], [.33, .45]].forEach(function (q) { star(q[0], q[1], hh * .055, '#FFDE00', -60) }) }
+  else if (code === 'kr') { R(0, 0, 1, 1, '#FFFFFF'); var cx = x + w / 2, cy = y0 + hh / 2, r = hh * .25;
+    E('path', { d: 'M' + (cx - r) + ',' + cy + ' A' + r + ',' + r + ' 0 0 1 ' + (cx + r) + ',' + cy + ' A' + r / 2 + ',' + r / 2 + ' 0 0 1 ' + cx + ',' + cy + ' A' + r / 2 + ',' + r / 2 + ' 0 0 0 ' + (cx - r) + ',' + cy + 'Z', fill: '#CD2E3A', transform: 'rotate(33 ' + cx + ' ' + cy + ')' }, f);
+    E('path', { d: 'M' + (cx - r) + ',' + cy + ' A' + r + ',' + r + ' 0 0 0 ' + (cx + r) + ',' + cy + ' A' + r / 2 + ',' + r / 2 + ' 0 0 0 ' + cx + ',' + cy + ' A' + r / 2 + ',' + r / 2 + ' 0 0 1 ' + (cx - r) + ',' + cy + 'Z', fill: '#0047A0', transform: 'rotate(33 ' + cx + ' ' + cy + ')' }, f);
+    [[.18, .22, 33], [.82, .22, -33], [.18, .78, -33], [.82, .78, 33]].forEach(function (q) { var gx = x + q[0] * w, gy = y0 + q[1] * hh, bw = w * .13, bh = hh * .035; for (var j = 0; j < 3; j++) E('rect', { x: gx - bw / 2, y: gy - bh * 2.6 + j * bh * 1.8, width: bw, height: bh, fill: '#111', transform: 'rotate(' + q[2] + ' ' + gx + ' ' + gy + ')' }, f) }) }
+  else if (code === 'jp') { R(0, 0, 1, 1, '#FFFFFF'); E('circle', { cx: x + w / 2, cy: y0 + hh / 2, r: hh * .3, fill: '#BC002D' }, f) }
+  else if (code === 'de') { R(0, 0, 1, 1 / 3 + .01, '#000000'); R(0, 1 / 3, 1, 1 / 3 + .01, '#DD0000'); R(0, 2 / 3, 1, 1 / 3, '#FFCE00') }
+  else if (code === 'nl') { R(0, 0, 1, 1 / 3 + .01, '#AE1C28'); R(0, 1 / 3, 1, 1 / 3 + .01, '#FFFFFF'); R(0, 2 / 3, 1, 1 / 3, '#21468B') }
+  else if (code === 'tw') { R(0, 0, 1, 1, '#FE0000'); R(0, 0, .5, .5, '#000095'); E('circle', { cx: x + w * .25, cy: y0 + hh * .25, r: hh * .1, fill: '#FFFFFF' }, f) }
+  else if (code === 'my') { for (var m = 0; m < 14; m++) R(0, m / 14, 1, 1 / 14 + .002, m % 2 ? '#FFFFFF' : '#CC0001'); R(0, 0, .5, 8 / 14, '#010066'); E('circle', { cx: x + w * .2, cy: y0 + hh * .29, r: hh * .17, fill: '#FFCC00' }, f); E('circle', { cx: x + w * .24, cy: y0 + hh * .29, r: hh * .14, fill: '#010066' }, f); star(.36, .29, hh * .09, '#FFCC00') }
+  else if (code === 'eu') { R(0, 0, 1, 1, '#003399'); for (var e = 0; e < 12; e++) { var an = e * Math.PI / 6; star(.5 + .22 * Math.cos(an) * hh / w, .5 + .33 * Math.sin(an), hh * .05, '#FFCC00') } }
+  else { R(0, 0, 1, 1, '#E4ECE8'); T(f, x + w / 2, y0 + hh / 2 + 5, code.toUpperCase(), { 'font-size': 13, 'font-weight': 700, fill: '#3E4743', 'text-anchor': 'middle' }) }
+  E('rect', { x: x + .5, y: y0 + .5, width: w - 1, height: hh - 1, rx: 3, fill: 'none', stroke: '#C9D3CE', 'stroke-width': 1 }, g) }
+ECOM.flagSvg = flagSvg;
 /* 아이콘 — 라인 아이콘(Lucide 이름) 또는 'tf:<코드>' = Tossface 원본 그림. Tossface 를 쓴 장은 각주에 출처 문구가 붙음 */
 var usedTF = false;
 function iconSvg(g, name, x, y, size, color) { name = String(name || '');
   if (name.indexOf('logo:') === 0) { ECOM.coLogo(g, x, y, size, size, name.slice(5)); return }
+  if (name.indexOf('flag:') === 0) { flagSvg(g, name.slice(5), x, y, size); return }
   if (name.indexOf('tf:') === 0) { var src = (ECOM.TF || {})[name.slice(3)]; if (!src) return; E('image', { href: src, x: x, y: y, width: size + 2, height: size + 2, 'data-k': 'emoji' }, g); usedTF = true; return }
   var body = (ECOM.ICONS || {})[name]; if (!body) return;
   var w = E('g', { transform: 'translate(' + x + ',' + y + ') scale(' + (size / 24).toFixed(3) + ')', fill: 'none', stroke: col(color || 'g'), 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': 'icon' }, g); w.innerHTML = body }
@@ -560,7 +587,7 @@ function plan(svg, z, b, t0) { var sp = splitList(z, b), x = sp[0][0], y = sp[0]
   function shape(sh, da, dc) { da = da || 0; dc = dc || 0; var kd = sh.k, c = { line: ln, thin: thin, warn: C.warn, hi: C.main }[sh.c || 'line'] || col(sh.c), fl = sh.fill, fill = !fl ? 'none' : (fl === 'hatch' ? 'url(#' + id + 'h)' : ({ soft: soft, solid: ln, hi: C.g65, bg: '#FFFFFF', warn: C.warn }[fl] || col(fl))), sw = SW[sh.sw || 'mid'], dash = sh.dash ? '6 5' : null;
     if (kd === 'rect') { var p = TP(sh.x + da, sh.y + dc); E('rect', { x: p[0], y: p[1], width: sh.w * k, height: sh.h * k, rx: (sh.r || 0) * k, fill: fill, stroke: c, 'stroke-width': sw, 'stroke-dasharray': dash }, gS) }
     else if (kd === 'line' || kd === 'poly') { var P = sh.pts.map(function (q) { return TP(q[0] + da, q[1] + dc) });
-      E(kd === 'poly' ? 'polygon' : 'polyline', { points: P.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1) }).join(' '), fill: fill, stroke: c, 'stroke-width': sw, 'stroke-linejoin': 'round', 'stroke-linecap': sw >= 5 ? 'square' : 'butt', 'stroke-dasharray': dash }, gS);
+      E(kd === 'poly' ? 'polygon' : 'polyline', { points: P.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1) }).join(' '), fill: fill, stroke: sh.arrow && kd === 'line' && P.length > 1 ? gradStroke(gS, P[0], P[P.length - 1], c) : c, 'stroke-width': sw, 'stroke-linejoin': 'round', 'stroke-linecap': sw >= 5 ? 'square' : 'butt', 'stroke-dasharray': dash }, gS);
       if (sh.arrow && P.length > 1) arrowHead(gS, P[P.length - 2], P[P.length - 1], C.main, 9) }
     else if (kd === 'circle') { var pc = TP(sh.x + da, sh.y + dc); E('circle', { cx: pc[0], cy: pc[1], r: sh.r * k, fill: fill, stroke: c, 'stroke-width': sw, 'stroke-dasharray': dash }, gS) }
     else if (kd === 'arc') { var ca = TP(sh.x + da, sh.y + dc), r = sh.r * k, a0 = sh.a0 * Math.PI / 180, a1 = sh.a1 * Math.PI / 180;
@@ -668,22 +695,41 @@ function hexmap(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], V =
       blk[1].forEach(function (q, m) { var ry = yy + 58 + m * ((ch - 70) / 3); k.rect(sx + 20, ry, 6, (ch - 70) / 3 - 12, blk[2], 2); k.text(sx + 38, ry + 26, q.n, 20, 700, 'ink'); k.text(sx + 296, ry + 26, fv(q.v) + unit, 20, 800, 'gdk', 'end') }) }) } }
 
 /* versus : 대결 판 — a{name, icon, fig, s} · b{…} 두 대상을 반씩 나눈 바탕에 · rows[{t, a, b, fa, fb}](같은 잣대 줄, 값은 숫자면 가운데에서 바깥으로 막대) · win('a'|'b' 줄마다 hi) · note(원인 한 줄) */
-function versus(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], A = b.a || {}, B = b.b || {}, rows = b.rows || [], noteH = b.note ? 52 : 0, hd = 146, half = (w - 12) / 2;
-  var g0 = grp(svg, t0, 'versus', 'fade'), k0 = K(g0); k0.rect(x, y, half, H - noteH - (noteH ? 12 : 0), 'card'); k0.rect(x + half + 12, y, half, H - noteH - (noteH ? 12 : 0), 'well');
-  [[A, x, 'gdk'], [B, x + half + 12, 'ink']].forEach(function (S, j) { var g = grp(svg, t0 + 200 + j * 250, S[0].name, j ? 'right' : 'left'), k = K(g), sx = S[1], ic = S[0].icon, tx = sx + 24;
-    if (ic) { iconSvg(g, ic, sx + 24, y + 24, 56, j ? 'g65' : 'g'); tx = sx + 96 }
-    k.text(tx, y + 50, S[0].name || '', 26, 800, S[2]); if (S[0].s) k.text(tx, y + 78, S[0].s, 16, 400, 'sub');
-    var fx2 = j ? sx + half - 24 : sx + half - 60; if (S[0].fig != null) k.text(fx2, y + 66, String(S[0].fig), 36, 800, j ? 'ink' : 'gdk', 'end'); if (S[0].k) k.text(fx2, y + 96, S[0].k, 13, 600, 'mute', 'end') });
-  var gv = grp(svg, t0 + 600, 'vs', 'pop'), kv = K(gv), cx = x + half + 6; kv.rect(cx - 26, y + 96, 52, 32, 'gdk', 16); kv.text(cx, y + 118, 'VS', 16, 800, 'white', 'middle');
-  var ry0 = y + hd, rh = (H - noteH - (noteH ? 12 : 0) - hd - 12) / Math.max(1, rows.length), bw = half - 230;
-  rows.forEach(function (r, i) { var g = grp(svg, t0 + 800 + i * 220, r.t, 'fade'), k = K(g), yy = ry0 + i * rh, va = +r.a, vb = +r.b, num = !isNaN(va) && !isNaN(vb), mx = Math.max(Math.abs(va), Math.abs(vb)) || 1, hi = r.hi || (num ? (b.lowWin ? (va < vb ? 'a' : 'b') : (va > vb ? 'a' : 'b')) : '');
-    E('line', { x1: x + 16, x2: x + w - 16, y1: yy, y2: yy, stroke: C.line, 'stroke-width': 1.5 }, g);
-    k.text(cx, yy + rh / 2 - 6, r.t, 16, 700, 'sub', 'middle');
-    if (num) { var la = bw * Math.abs(va) / mx, lb = bw * Math.abs(vb) / mx, by = yy + rh / 2 + 4, bh = Math.min(14, rh * .22);
-      k.rect(cx - 70 - la, by, la, bh, hi === 'a' ? 'gdk' : 'g40', 3); k.rect(cx + 70, by, lb, bh, hi === 'b' ? 'gdk' : 'g40', 3);
-      k.text(cx - 82 - la, by + bh / 2 + 7, r.fa || String(r.a), 20, 800, hi === 'a' ? 'gdk' : 'ink', 'end'); k.text(cx + 82 + lb, by + bh / 2 + 7, r.fb || String(r.b), 20, 800, hi === 'b' ? 'gdk' : 'ink') }
-    else { k.text(cx - 82, yy + rh / 2 + 14, r.fa || String(r.a), 20, 800, hi === 'a' ? 'gdk' : 'ink', 'end'); k.text(cx + 82, yy + rh / 2 + 14, r.fb || String(r.b), 20, 800, hi === 'b' ? 'gdk' : 'ink') } });
+function versus(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], A = b.a || {}, B = b.b || {}, rows = b.rows || [], noteH = b.note ? 52 : 0, H2 = H - noteH - (noteH ? 12 : 0);
+  /* 9판: 왼쪽 판 | 가운데 잣대 열 | 오른쪽 판 — 두 판은 테두리로 영역을 나누고, 머리는 진한 띠(로고 + 이름), 잣대 이름은 가운데 흰 칩, 숫자는 가운데에서 바깥으로 막대 */
+  var cc = b.mid || 196, sw = (w - cc) / 2, hd = b.hd || 92, ax = x, bx = x + sw + cc, cx = x + w / 2, ry0 = y + hd + 14, rh = (H2 - hd - 14) / Math.max(1, rows.length);
+  var g0 = grp(svg, t0, 'versus', 'fade'), k0 = K(g0);
+  [[ax, A, '#F2F8F5', '#BFD6CB', 'gdk'], [bx, B, '#F4F6F5', '#CBD3CF', 'ink']].forEach(function (S) { E('rect', { x: S[0], y: y, width: sw, height: H2, rx: 10, fill: S[2], stroke: S[3], 'stroke-width': 1.5 }, g0) });
+  [[A, ax, 'gdk', 0], [B, bx, '#3E4743', 1]].forEach(function (S) { var j = S[3], g = grp(svg, t0 + 200 + j * 250, S[0].name, j ? 'right' : 'left'), k = K(g), sx = S[1], ic = S[0].icon, tx = sx + 22;
+    E('rect', { x: sx, y: y, width: sw, height: hd, rx: 10, fill: col(S[2]) }, g); E('rect', { x: sx, y: y + hd - 10, width: sw, height: 10, fill: col(S[2]) }, g);
+    if (ic) { E('rect', { x: sx + 18, y: y + (hd - 52) / 2, width: 52, height: 52, rx: 10, fill: '#FFFFFF' }, g); iconSvg(g, ic, sx + 24, y + (hd - 40) / 2, 40, 'g'); tx = sx + 86 }
+    var nmL = h.wrap(S[0].name || '', 24, sw - (tx - sx) - 24, true), ny = y + hd / 2 + (S[0].s ? -4 : 9) - (nmL.length - 1) * 14;
+    nmL.forEach(function (l, li) { k.text(tx, ny + li * 28, l, 24, 800, 'white') }); if (S[0].s) k.text(tx, ny + (nmL.length - 1) * 28 + 26, S[0].s, 16, 400, 'gon');
+    if (S[0].fig != null) { k.text(sx + sw - 22, y + hd / 2 + 6, String(S[0].fig), 30, 800, 'white', 'end'); if (S[0].k) k.text(sx + sw - 22, y + hd / 2 + 28, S[0].k, 13, 600, 'gon', 'end') } });
+  var gv = grp(svg, t0 + 600, 'vs', 'pop'); E('circle', { cx: cx, cy: y + hd / 2, r: 27, fill: '#FFFFFF', stroke: C.dark, 'stroke-width': 3 }, gv); T(gv, cx, y + hd / 2 + 7, 'VS', { 'font-size': 18, 'font-weight': 800, fill: C.dark, 'text-anchor': 'middle' });
+  var bw = sw - 150;
+  rows.forEach(function (r, i) { var g = grp(svg, t0 + 800 + i * 220, r.t, 'fade'), k = K(g), yy = ry0 + i * rh, va = +r.a, vb = +r.b, num = r.bar !== false && !isNaN(va) && !isNaN(vb) && r.a !== '' && r.b !== '', mx = Math.max(Math.abs(va), Math.abs(vb)) || 1, hi = r.hi || (num ? (b.lowWin ? (va < vb ? 'a' : 'b') : (va > vb ? 'a' : 'b')) : ''), mid = yy + rh / 2;
+    if (i > 0) { E('line', { x1: ax + 16, x2: ax + sw - 16, y1: yy, y2: yy, stroke: '#D5E3DC', 'stroke-width': 1.2 }, g); E('line', { x1: bx + 16, x2: bx + sw - 16, y1: yy, y2: yy, stroke: '#DCE1DE', 'stroke-width': 1.2 }, g) }
+    var tl = h.wrap(r.t, 16, cc - 28, true), chH = tl.length * 21 + (r.s ? 19 : 0) + 14, chY = mid - chH / 2;
+    E('rect', { x: cx - (cc - 16) / 2, y: chY, width: cc - 16, height: chH, rx: 8, fill: '#FFFFFF', stroke: '#BFD6CB', 'stroke-width': 1.5 }, g);
+    tl.forEach(function (l, li) { k.text(cx, chY + 22 + li * 21, l, 16, 700, 'ink', 'middle') }); if (r.s) k.text(cx, chY + 22 + tl.length * 21 - 2, r.s, 13, 400, 'sub', 'middle');
+    var ca = hi === 'a' ? 'gdk' : (hi === 'b' ? 'g40' : 'g65'), cb = hi === 'b' ? '#3E4743' : (hi === 'a' ? '#B8C2BD' : '#6B7570');
+    if (num) { var la = Math.max(4, bw * Math.abs(va) / mx), lb = Math.max(4, bw * Math.abs(vb) / mx), bh = Math.min(22, rh * .3), by = mid - bh / 2 - (r.sa || r.sb ? 9 : 0);
+      k.rect(ax + sw - 14 - la, by, la, bh, ca, 3); k.rect(bx + 14, by, lb, bh, cb, 3);
+      k.text(ax + sw - 26 - la, by + bh / 2 + 7, r.fa || String(r.a), 20, 800, hi === 'a' ? 'gdk' : 'ink', 'end'); k.text(bx + 26 + lb, by + bh / 2 + 7, r.fb || String(r.b), 20, 800, hi === 'b' ? 'ink' : 'sub');
+      if (r.sa) k.text(ax + sw - 14, by + bh + 22, r.sa, 14, 400, 'sub', 'end'); if (r.sb) k.text(bx + 14, by + bh + 22, r.sb, 14, 400, 'sub') }
+    else { [[r.fa || String(r.a == null ? '' : r.a), r.sa, ax, hi === 'a'], [r.fb || String(r.b == null ? '' : r.b), r.sb, bx, hi === 'b']].forEach(function (Q) { var L = h.wrap(Q[0], 19, sw - 48, true), S2 = Q[1] ? h.wrap(Q[1], 15, sw - 48, false) : [], tot = L.length * 26 + S2.length * 21, yy2 = mid - tot / 2 + 18;
+        L.forEach(function (l) { k.text(Q[2] + sw / 2, yy2, l, 19, 800, Q[3] ? 'gdk' : 'ink', 'middle'); yy2 += 26 }); S2.forEach(function (l) { k.text(Q[2] + sw / 2, yy2 - 2, l, 15, 400, 'sub', 'middle'); yy2 += 21 }) }) } });
   if (b.note) { var gn = grp(svg, t0 + 900 + rows.length * 220, 'note', 'rise'), kn = K(gn); kn.rect(x, y + H - noteH, w, noteH, 'gdk'); kn.text(x + 24, y + H - noteH / 2 + 7, b.note, 18, 700, 'white') } }
+
+/* impl : Implication 상자(9판 표준) — t(기본 'Implication') · items[문자열 | {t, s}] · 흰 칸 + 진한 칩 제목 + 번호 항목 */
+function impl(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], it = b.items || [], g = grp(svg, t0, 'impl', 'fade'), k = K(g), pad = 20;
+  E('rect', { 'data-keep': 1, 'data-k': 'impl', x: x, y: y, width: w, height: H, rx: 10, fill: '#FFFFFF', stroke: C.g40, 'stroke-width': 1.5 }, g);
+  var cw = k.chip(x + pad, y + pad, b.t || 'Implication', 'gdk', 'white', 16, 30);
+  var R = it.map(function (q) { q = typeof q === 'string' ? { t: q } : q; var L = h.wrap(q.t || '', 17, w - pad * 2 - 34, true), S2 = q.s ? h.wrap(q.s, 15, w - pad * 2 - 34, false) : []; return [L, S2, L.length * 24 + S2.length * 21] }),
+    tot = R.reduce(function (a, r) { return a + r[2] }, 0), gap = Math.min(26, Math.max(10, (H - pad * 2 - 54 - tot) / Math.max(1, R.length))), yy = y + pad + 30 + 24;
+  R.forEach(function (r, i) { var gi = grp(svg, t0 + 300 + i * 250, null, 'fade'), ki = K(gi); E('circle', { cx: x + pad + 11, cy: yy + 6, r: 11, fill: C.g18 }, gi); T(gi, x + pad + 11, yy + 11, String(i + 1), { 'font-size': 13, 'font-weight': 800, fill: C.dark, 'text-anchor': 'middle' });
+    var ty = yy + 12; r[0].forEach(function (l) { ki.text(x + pad + 34, ty, l, 17, 700, 'ink'); ty += 24 }); r[1].forEach(function (l) { ki.text(x + pad + 34, ty - 1, l, 15, 400, 'sub'); ty += 21 }); yy += r[2] + gap }) }
 
 /* photo : 사진 합성 — img(주소 · data:) · ar(가로 ÷ 세로) · focus[0~1, 0~1](잘릴 때 남길 곳) · fade('right' 기본 | 'left' | 'bottom' | 'none' : 그쪽을 흰색으로 흐리게)
    calls[{x, y, n, t, s, hot}](사진 위 0~1 자리 → 흐린 쪽 이름표, 직각 지시선) · credit(각주에 「사진: …」으로 붙음) */
@@ -715,11 +761,19 @@ function grainDefs(svg) { var id = 'bgr' + (++shid), d = E('defs', {}, svg), f =
   var ct = E('feComponentTransfer', { in: 'm', result: 'a' }, f); E('feFuncA', { type: 'table', tableValues: '0 .07' }, ct);
   E('feComposite', { in: 'a', in2: 'SourceGraphic', operator: 'in', result: 't' }, f); var mg = E('feMerge', {}, f); E('feMergeNode', { in: 'SourceGraphic' }, mg); E('feMergeNode', { in: 't' }, mg); return id }
 
-var BLOCKS = { steps: steps, compare: compare, stat: stat, cards: cards, note: note, table: table, bars: bars, timeline: timeline, layers: layers, pict: pict, nodes: nodes, line: line, dist: dist, matrix: matrix, tiles: tiles, shot: shot, list: list, iso: iso, plan: plan, section: section, hexmap: hexmap, versus: versus, photo: photo };
+var BLOCKS = { steps: steps, compare: compare, stat: stat, cards: cards, note: note, table: table, bars: bars, timeline: timeline, layers: layers, pict: pict, nodes: nodes, line: line, dist: dist, matrix: matrix, tiles: tiles, shot: shot, list: list, iso: iso, plan: plan, section: section, hexmap: hexmap, versus: versus, photo: photo, impl: impl };
 var CTX = null;
 ECOM.parts.blocks = function (bd, s, ctx) { CTX = ctx;
   var HH = ctx.bento ? 470 : 512, svg = ctx.svg(HH), Z = zones(s.layout, 1168, HH, s.gap), bl = s.blocks || []; SK = SKINS[s.skin || (ctx.deck && ctx.deck.meta && ctx.deck.meta.skin) || (ctx.bento ? 'bentoG' : '')] || null; RXD = ctx.bento ? 18 : 6; usedTF = false; GRAIN = SK && SK.grain ? grainDefs(svg) : null;
+  FLAT = !!(ctx.deck && ctx.deck.meta && ctx.deck.meta.flatArrows);
   bl.forEach(function (b, i) { var f = BLOCKS[b.type], z = Z[Math.min(i, Z.length - 1)];
+    if (b.area) { var ar = typeof b.area === 'string' ? { t: b.area } : b.area, ga = grp(svg, 120 + i * 900, null, 'fade'), ka = K(ga), th = 0;   /* area: "제목" 또는 {t, s, tone:'strong', fill:'tint'} = 영역 판 */
+      E('rect', { 'data-keep': 1, 'data-k': 'area', x: z[0], y: z[1], width: z[2], height: z[3], rx: 12, fill: ar.fill === 'tint' ? '#F6FAF8' : '#FFFFFF', stroke: ar.tone === 'strong' ? C.g65 : '#C9DCD3', 'stroke-width': 1.5 }, ga);
+      var ix0 = 0; if (ar.icon) { iconSvg(ga, ar.icon, z[0] + 16, z[1] + 16, 26, 'g'); ix0 = 34; th = 40 }   /* area.icon = 제목 칩 왼쪽 로고, 국기, 라인 아이콘 */
+      var xx = z[0] + 16 + ix0; if (ar.t) { xx += ka.chip(xx, z[1] + 14, ar.t, ar.tone === 'strong' ? 'gdk' : 'g18', ar.tone === 'strong' ? 'white' : 'gdk', 16, 30) + 12; th = 40 }
+      (ar.icons || []).forEach(function (ic) { iconSvg(ga, ic, xx, z[1] + 16, 26, 'g'); xx += 32; th = 40 }); if (ar.icons && ar.icons.length) xx += 6;   /* area.icons = 제목 칩 오른쪽 로고 줄 */
+      if (ar.s) { ka.text(xx, z[1] + 35, ar.s, 14, 400, 'sub'); th = 40 }
+      z = [z[0] + 14, z[1] + 12 + th, z[2] - 28, z[3] - 24 - th] }
     if (!f) { T(svg, z[0] + 12, z[1] + 28, '모르는 블록 : ' + b.type, { 'font-size': 16, fill: C.warn }); return }
     f(svg, z, b, 200 + i * 900) });
   SK = null; RXD = 6; GRAIN = null;

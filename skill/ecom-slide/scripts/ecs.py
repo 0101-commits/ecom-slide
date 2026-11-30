@@ -924,7 +924,7 @@ def lint3(deck, lib, extra=None):
             add(i, "헤드메시지 문체", "확인할 것", "보고서체(~함 · ~임 · ~됨)로 끝내기")
         f = s.get("foot") or {}
         if _has_fact_digits(s) and not f.get("source"):  # 7판 : 칸 위치, 배치 이름 같은 구조 숫자는 빼고 보이는 글, 자료 값만 셈
-            add(i, "출처", "고칠 것", "숫자가 있는데 foot.source 없음")
+            add(i, "출처", "확인할 것" if (deck.get("meta") or {}).get("srcOptional") else "고칠 것", "숫자가 있는데 foot.source 없음")  # 9판 meta.srcOptional : 정리 자료라 원 출처가 없는 장 허용
         if f.get("source") and not f.get("asof"):
             add(i, "기준일", "확인할 것", "foot.asof(기준일) 없음")
         body_txt = json.dumps({k2: v2 for k2, v2 in s.items() if k2 not in ("foot", "note")}, ensure_ascii=False)

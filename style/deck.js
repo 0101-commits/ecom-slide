@@ -32,7 +32,7 @@ function specA(t, a) { var o = null; function set(k, v) { if (!o) o = Object.ass
   if (t === 'rect' && a.rx != null && num(a.rx)) { var r = parseFloat(a.rx), mn = Math.min(parseFloat(a.width) || 1e9, parseFloat(a.height) || 1e9);
     if (r > 0 && r < mn / 2 - .5) { var r2 = r <= 3 ? SPEC.rxBar : SPEC.rx; if (r2 !== r) { set('rx', r2); if (a.ry != null) set('ry', r2) } } }
   /* 흰 테두리 칸(60×40 이상 흰 면 + 선) → 테두리 없는 옅은 면. 전면 지도 위 이름표는 그대로 */
-  if (t === 'rect' && WHITES.test(String(a.fill || '')) && a.stroke && a.stroke !== 'none' && (parseFloat(a.width) || 0) >= 60 && (parseFloat(a.height) || 0) >= 40 && !specA.pic && !(specA.p && specA.p.closest && specA.p.closest('.fl'))) { set('fill', C.g08); set('stroke', 'none') }
+  if (t === 'rect' && !a['data-keep'] && WHITES.test(String(a.fill || '')) && a.stroke && a.stroke !== 'none' && (parseFloat(a.width) || 0) >= 60 && (parseFloat(a.height) || 0) >= 40 && !specA.pic && !(specA.p && specA.p.closest && specA.p.closest('.fl'))) { set('fill', C.g08); set('stroke', 'none') }
   return o || a }
 var WHITES = /^(#fff|#ffffff|white|#F5F7F6)$/i;
 ECOM.fs = snapFs;
@@ -48,8 +48,12 @@ function textW(s, size, bold) { var w = 0; s = String(s); if (size >= 10) size =
     if (c >= 0xAC00 && c <= 0xD7A3 || c >= 0x3130 && c <= 0x318F) w += .94; else if (/[0-9]/.test(ch)) w += .58; else if (/[.,:;·]/.test(ch)) w += .3;
     else if (ch === ' ') w += .27; else if (ch === '%') w += .86; else if (/[A-Z]/.test(ch)) w += .66; else if (/[a-z]/.test(ch)) w += .54; else if (/[()\[\]]/.test(ch)) w += .34; else w += .62 }
   return w * size * (bold ? 1.03 : 1) }
-function wrap(s, size, maxW, bold) { var words = String(s).split(' '), L = [], cur = ''; words.forEach(function (w) { var t = cur ? cur + ' ' + w : w;
+function wrap0(s, size, maxW, bold) { var words = String(s).split(' '), L = [], cur = ''; words.forEach(function (w) { var t = cur ? cur + ' ' + w : w;
     if (textW(t, size, bold) > maxW && cur) { L.push(cur); cur = w } else cur = t }); if (cur) L.push(cur); return L }
+/* 9판: 고른 줄바꿈 — 욕심껏 끊으면 마지막 줄에 낱말 하나가 남음(「수출 / 금지」). 줄 수는 그대로 두고 가장 좁은 폭을 찾아 줄 길이를 고르게 */
+function wrap(s, size, maxW, bold) { var L = wrap0(s, size, maxW, bold), n = L.length; if (n < 2 || n > 6 || (typeof D !== "undefined" && D && D.meta && D.meta.greedyWrap)) return L;
+  var lo = maxW * .45, hi = maxW; for (var i = 0; i < 14; i++) { var mid = (lo + hi) / 2; if (wrap0(s, size, mid, bold).length <= n) hi = mid; else lo = mid }
+  var B = wrap0(s, size, hi + .5, bold); return B.length === n ? B : L }
 function niceTicks(lo, hi, n) { n = n || 5; var span = hi - lo; if (span <= 0) { span = Math.abs(hi) || 1; lo -= span / 2; hi += span / 2; span = hi - lo }
   var st = Math.pow(10, Math.floor(Math.log10(span / n))), err = span / n / st; if (err >= 7.5) st *= 10; else if (err >= 3.5) st *= 5; else if (err >= 1.5) st *= 2;
   var a = Math.floor(lo / st) * st, b = Math.ceil(hi / st) * st, out = []; for (var v = a; v <= b + st / 2; v += st) out.push(+v.toFixed(10)); return { lo: a, hi: b, step: st, ticks: out } }
@@ -172,7 +176,7 @@ function footHTML(s) { var f = s.foot || {}, out = [], n = f.notes || [];
   var items = n.map(function (x, i) { if (old) return (i + 1) + ') ' + esc(x && typeof x === 'object' ? x.t || '' : x); if (x && typeof x === 'object') { if (x.at) { k++; return k + ') ' + esc(x.t || '') } return esc(x.t || '') } return esc(x) });
   if (items.length) out.push('주: ' + items.join(' &nbsp;&nbsp;'));
   var cm = CONCEPT[conceptOf(s)];
-  if (f.source) out.push('출처: ' + esc(f.source) + (f.asof ? ' (' + esc(f.asof) + ' 기준)' : '') + (cm ? ', ' + cm : '')); else if (cm) out.push(cm); return out.join('<br>') }
+  if (f.source) out.push('출처: ' + esc(f.source) + (f.asof ? ' (' + esc(f.asof) + ' 기준)' : '') + (cm ? ', ' + cm : '')); else if (f.asof) out.push(esc(f.asof) + ' 기준' + (cm ? ', ' + cm : '')); else if (cm) out.push(cm); return out.join('<br>') }   /* 9판: 출처 없이 기준일만 있으면 「2026.11.28 기준」 */
 function noteMarks(el, s) { var n = (s.foot && s.foot.notes) || [], k = 0;
   n.forEach(function (x) { if (!x || typeof x !== 'object' || !x.at) return; k++; var lab = k + ')', at = String(x.at), done = false;
     [el.querySelector('.hm'), el.querySelector('.bd')].forEach(function (r) { if (!r || done) return; var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT), tn;
@@ -647,7 +651,7 @@ function runCheck() {
         if (curve ? dg > Math.max(18, len * .2) : dg > 0) R.connDiag.push(nm + (curve ? ' 곡선' : ' 대각'));
         BX.forEach(function (q, i4) { if (i4 === a || i4 === b || q.b - q.t <= 30 || q.r - q.l <= 30 || inside(q, A, B) || inside(q, A, A) || inside(q, B, B)) return; for (var s = 1; s < S.length; s++) if (hits(S[s - 1], S[s], q, 4)) { R.connCross.push(nm); return } });
         var sw = Math.round(parseFloat(cs.strokeWidth) * 10) / 10; if (sw && [1.5, 3].indexOf(sw) < 0) R.connW.push(nm + ' ' + sw + 'px');
-        var E2 = S[S.length - 1], tip = TIP.filter(function (t) { return Math.hypot(t[0] - E2[0], t[1] - E2[1]) < 12 })[0]; if (tip && tip[2] !== col(cs.stroke)) R.connTip.push(nm);
+        var E2 = S[S.length - 1], tip = TIP.filter(function (t) { return Math.hypot(t[0] - E2[0], t[1] - E2[1]) < 12 })[0]; if (tip && !/^url/.test(cs.stroke) && tip[2] !== col(cs.stroke)) R.connTip.push(nm);
         TX.forEach(function (t) { var q = t[1]; for (var s = 1; s < S.length; s++) if (hits(S[s - 1], S[s], q, 1)) { var cov = Array.prototype.some.call(el.querySelectorAll('rect'), function (r) { if (!(e.compareDocumentPosition(r) & 4) || !hasPaint(getComputedStyle(r).fill)) return false; var rq = toS(r.getBoundingClientRect()); return rq.l <= q.l + 2 && rq.r >= q.r - 2 && rq.t <= q.t + 2 && rq.b >= q.b - 2 }); if (!cov) R.connText.push(t[0].textContent.trim().slice(0, 10)); return } }) });
       Object.keys(R).forEach(function (kk) { if (R[kk].length) rec[kk] = R[kk].slice(0, 4).concat(R[kk].length > 4 ? ['외 ' + (R[kk].length - 4) + '곳'] : []) }) })();
     var offF = Object.keys(hz).filter(function (v) { return +v <= 62 && SPEC.fs.indexOf(+v) < 0 }), offW = Object.keys(wz).filter(function (v) { return +v <= 8.5 && SPEC.sw.indexOf(+v) < 0 }), nHero = Object.keys(hz).reduce(function (a, v) { return a + (+v >= 48 && +v <= 62 ? hz[v] : 0) }, 0);

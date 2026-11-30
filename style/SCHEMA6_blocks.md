@@ -46,7 +46,8 @@
 | `plan` | 공간 배치(평면도, 배치도, 단면), 설비 계통, 기계 | `size[가로, 세로]` · `shapes[{k:"rect|line|poly|circle|arc|rep", …, fill:"soft|solid|hi|hatch", sw:"bold|mid|thin", dash, arrow}]` · `syms[{k:"tank|vessel|pump|valve|hx|turbine|gen|tower|fan", x, y, w, h, hot, t, tp}]` · `pipes[{pts[], tone, dash, lab}]` · `dims[{a, b, t, off}]` · `texts[]` · `pins[{x, y, n, to}]` · `title{name, scale, unit}` · `list`. 6판은 흰 바탕 옅은 격자(짙은 청사진 바탕 없음) |
 | `section` | 층 단면, 구성 분해(방송 구성) | `layers[{t, v, fig, s, tone:"d|g|m|s|y", minus, hot}]`(아래부터, 두께 = 값), `total{t, v, fig}`(왼쪽 묶음), `unit`, `explode`(층 사이 띄움). 이름표는 오른쪽 칸, 직각 지시선 |
 | `hexmap` | 지역별 값(한국 17 시도 육각 칸, 경계 자료 없음) | `values{시도: 값}`, `bands[경계 1~3개]`, `unit`, `dec`(소수 자리), `rise`(값만큼 솟은 입체), `side`(오른쪽 높은 곳, 낮은 곳 3곳씩, 기본 켬), `legend` |
-| `versus` | 두 대상 맞대결(대결 판) | `a{name, icon, s, fig, k}`, `b{…}`(반씩 나눈 바탕), `rows[{t, a, b, fa, fb, hi}]`(같은 잣대 줄, 숫자면 가운데에서 바깥으로 막대), `lowWin`(작은 값이 이김), `note`(원인 한 줄) |
+| `versus` | 두 대상 맞대결(대결 판, 9판) | `a{name, icon, s, fig, k}`, `b{…}`(왼쪽 판, 오른쪽 판이 테두리로 나뉘고 머리는 진한 띠), `rows[{t, s, a, b, fa, fb, sa, sb, hi, bar}]`(가운데 흰 칩 = 잣대 이름 `t` + 풀이 `s`, 값 밑 풀이 `sa`/`sb`, 숫자 두 값이면 가운데에서 바깥으로 막대, `bar:false` 면 글만), `mid`(가운데 열 폭 196), `hd`(머리 높이 92), `lowWin`(작은 값이 이김), `note`(원인 한 줄). 가운데에는 잣대만, 제3자는 판 밖 |
+| `impl` | Implication 상자(9판 표준) | `t`(기본 'Implication') · `items[문자열 \| {t, s}]` — 흰 칸 + 진한 칩 제목 + 번호 항목. layout 의 한 칸에 둠(도면 안 손그림 금지) |
 | `photo` | 사진 합성(근거 제시) | `img`, `ar`, `focus[0~1, 0~1]`, `fade:"right|left|bottom|none"`(그쪽을 흰색으로 흐리게), `calls[{x, y, n, t, s, hot}]`(사진 위 번호 → 흐린 쪽 이름표, 직각 지시선), `credit`(각주에 「사진: …」) |
 
 - `tone`: `strong`(짙은 면, 결론 칸) · `soft`(중간 면) · `ghost` · `warn` · `mid` · `hot`. 없으면 옅은 면.
@@ -98,7 +99,7 @@
 
 ## 아이콘과 색 틀
 
-- 카드(`cards`), 타일(`tiles`), 상자(`nodes`), 대결 판(`versus` a/b)의 `icon`: `logo:<회사 이름>`(비공개 회사 로고 = 작업 저장소 `_private/logos/<이름>.svg|png` 또는 스킬 `brand/logos/`, 공개 저장소에 넣지 않음, 없으면 첫 글자 칸 — 엔비디아, 구글, AMD, 인텔, 삼성전자, 애플, 테슬라, 오픈AI, 앤트로픽, 메타, 오라클, 브로드컴, 화웨이, 알리바바, Arm, 아마존, xAI, TSMC, SK하이닉스, ASML, 마이크론, 코어위브, 딥시크, 소프트뱅크, CXMT, SMIC, AWS, 마이크로소프트, 메가스피드, 홈플러스, 텐센트) 또는 라인 아이콘 이름(`style/icons`, Lucide, ISC: database, cpu, shield-check 등 24종) 또는 `tf:<코드>`(Tossface 원본 그림, `style/tossface`, 예: `tf:u1F33E`).
+- 카드(`cards`), 타일(`tiles`), 상자(`nodes`), 대결 판(`versus` a/b)의 `icon`: `logo:<회사 이름>`(비공개 회사 로고 = 작업 저장소 `_private/logos/<이름>.svg|png` 또는 스킬 `brand/logos/`, 공개 저장소에 넣지 않음, 없으면 첫 글자 칸 — 엔비디아, 구글, AMD, 인텔, 삼성전자, 애플, 테슬라, 오픈AI, 앤트로픽, 메타, 오라클, 브로드컴, 화웨이, 알리바바, Arm, 아마존, xAI, TSMC, SK하이닉스, ASML, 마이크론, 코어위브, 딥시크, 소프트뱅크, CXMT, SMIC, AWS, 마이크로소프트, 메가스피드, 홈플러스, 텐센트) 또는 라인 아이콘 이름(`style/icons`, Lucide, ISC: database, cpu, shield-check 등 24종) 또는 `flag:<나라>`(9판 직접 그린 국기: us, cn, kr, jp, de, nl, tw, my, eu — 출처 표기 불필요, 나라 표시는 이것으로 통일) 또는 `tf:<코드>`(Tossface 원본 그림, `style/tossface`, 예: `tf:u1F33E` — 쓰면 각주에 출처 표기가 붙으므로 9판부터는 되도록 쓰지 않음).
 - Tossface 사용 조건(토스 저작권 안내, 라이선스 전문 = `style/tossface/LICENSE.txt`): 누구나 무료, 변형 금지, 소스코드로 변환해 게재 금지, 출처 표기. 그래서 저장소에는 원본 파일만 두고 `ecs.py` 가 덱을 만들 때 그림으로 넣으며, 쓴 장의 각주 끝에 「이모지: 토스팀에서 제공한 토스페이스」가 자동으로 붙는다.
 - `skin`: `navy`(남색), `plain`(회색), `paper`(종이 질감 : 칸 면만 옅은 종이 색과 6% 결, 장 바탕은 흰색). 없으면 ECOM 초록. 벤토 틀(`bentoG`, `bentoL`)은 4단계 틀과 함께.
 - 지도와 인체는 엔진의 기존 화면 종류(`fullmap` · `map` · `body` 등)를 쓴다.
@@ -114,3 +115,8 @@
 - 화면 점검(`tools/check5.py`) 연결선 5항목 : 대각 연결선(곡선 포함), 연결선이 칸을 지남, 연결선이 글을 지남, 화살 꼭지 색, 연결선 굵기. 두 끝이 서로 다른 칸 가장자리에 닿는 선만 셈(지도, 그림 장 제외).
 - 견본: `style/demo6_broadcast.json` 6장(층 단면, 시도 육각 지도 평면과 입체, 대결 판, 사진 합성, 종이 질감과 사람 그림). 숫자는 모두 예시 값.
 - 파생 부품 한도는 덱당 화면 종류 1개(파일 수가 아니라 `ECOM.parts.<kind>` 수로 셈). 쓸 때는 `meta.derived` 에 `{"kind": "블록으로 못 그리는 까닭"}`.
+
+## 9판 블록 공통 칸
+- `area`: 어떤 블록이든 `"area": "제목"` 또는 `{t, s, icon, icons[], tone:'strong', fill:'tint'}` → 블록 둘레에 테두리 판 + 제목 칩(`s` 는 칩 옆 작은 풀이), 블록은 안쪽으로 줄어 그려짐. 내용이 다른 위아래, 좌우 덩어리와 차트 제목에 씀(design_grammar 10절).
+- 자동: nodes 연결선과 plan 화살 선은 그라데이션(시작 옅게 → 화살촉 진하게, `meta.flatArrows:true` 로 끔), 줄(lanes) 안 기본 상자는 흰 칸 + 테두리, 칸 안 글은 고른 줄바꿈(`meta.greedyWrap:true` 로 옛 방식).
+- `meta.srcOptional:true`: 출처 없이 기준일만 있는 장을 「고칠 것」 대신 「확인할 것」으로(정리 자료 덱). 각주는 「2026.11.28 기준」만 보임.
