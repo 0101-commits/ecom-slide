@@ -53,7 +53,9 @@ function vicious(bd, s, ctx) {
   if (cn.sub) h.wrap(cn.sub, 16, 250).slice(0, 2).forEach(function (l, j) { T(lg, cx, cy + 50 + j * 21, l, { 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 600, fill: C.sub }) });
   var lgd = E('g', {}, svg); E('path', { d: 'M4 497H34', stroke: W, 'stroke-width': 4.6, 'stroke-linecap': 'round' }, lgd); K.head(lgd, 40, 497, 0, W, 12, {});
   T(lgd, 52, 502, s.legend || '주황 화살 = 앞 단계가 다음 단계를 키우는 되먹임', { 'font-size': 12.5, fill: C.sub });
-  root._hook = function () { if (h.RM()) return 0; var end = 0;
+  /* 장에 들어올 때(prep) 화살과 가운데 라벨을 먼저 숨김 — 상자보다 화살이 먼저 보이던 오류(판 1 지적) */
+  root._prep = function () { arcs.forEach(function (q) { q[0].style.opacity = 0; q[1].style.opacity = 0 }); lg.style.opacity = 0 };
+  root._hook = function () { if (h.RM()) return 0; var end = 0; arcs.forEach(function (q) { q[0].style.opacity = ''; q[1].style.opacity = '' }); lg.style.opacity = '';
     function an(el, kf, at, ms, ease) { if (!el.animate) return; var a = el.animate(kf, { duration: ms, delay: at, easing: ease || 'cubic-bezier(.4,0,.2,1)', fill: 'both' }); a._fx = 1; end = Math.max(end, at + ms) }
     arcs.forEach(function (q) { an(q[0], [{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: .97, opacity: 1, offset: .03 }, { strokeDashoffset: 0, opacity: 1 }], q[2], 420); an(q[1], [{ opacity: 0 }, { opacity: 1 }], q[2] + 360, 160);
       an(q[0], [{ stroke: C.main }, { stroke: W }], tC, 600); an(q[1], [{ fill: C.main, stroke: C.main }, { fill: W, stroke: W }], tC, 600) });

@@ -203,7 +203,7 @@ function linkLab(g, pts, lab, tn, lbg, lp) { var segs = []; for (var i = 0; i < 
   var k = lp != null ? lp : segs.reduce(function (bi, s0, j) { var L = function (q) { return Math.abs(q[0][0] - q[1][0]) + Math.abs(q[0][1] - q[1][1]) }; return L(s0) > L(segs[bi]) ? j : bi }, 0), a = segs[k], mx = (a[0][0] + a[1][0]) / 2, my = (a[0][1] + a[1][1]) / 2, ww = h.textW(lab, 16, true) + 14;
   E('rect', { x: mx - ww / 2, y: my - 14, width: ww, height: 28, rx: 0, fill: col(lbg || 'white') }, g); T(g, mx, my + 6, lab, { 'font-size': 16, 'font-weight': 600, fill: col(tn === 'axis' ? 'sub' : tn), 'text-anchor': 'middle' }) }
 
-/* nodes : 상자 + 직각 연결선 — cols · rows · nodes[{id, c, r, cs, rs, t, s, fig, tone, badge}] · edges[{a, b, pa, pb, oa, ob, m, off, style:'solid|main|dash|warn', lab, lp, lbg}] · lanes[] · colhead[] · gx · gy · maxh · fs */
+/* nodes : 상자 + 직각 연결선 — cols · rows · nodes[{id, c, r, cs, rs, t, s, fig, tone, badge, icon('logo:엔비디아' 등), isz}] · edges[{a, b, pa, pb, oa, ob, m, off, style:'solid|main|dash|warn', lab, lp, lbg}] · lanes[] · colhead[] · gx · gy · maxh · fs */
 function nodes(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols = b.cols, rows = b.rows, lanes = b.lanes, chd = b.colhead, lw = lanes ? 132 : 0, top = (chd ? 44 : 0) + Math.max((b.nodes || []).some(function (q) { return q.badge && q.r === 0 }) ? 14 : 0, Math.max.apply(null, [0].concat((b.edges || []).filter(function (e) { return e.pa === 't' && e.pb === 't' }).map(function (e) { return (e.off || 22) + (e.lab ? 16 : 4) })))), gx = b.gx == null ? 64 : b.gx, gy = b.gy == null ? 40 : b.gy;
   var x0 = x + lw + (lanes ? 20 : 0), gw = w - (x0 - x) - (lanes ? 12 : 0), cw = (gw - gx * (cols - 1)) / cols, bodyh = H - top, rowy = [], nh, g0 = grp(svg, t0, null, 'fade'), k0 = K(g0);
   if (lanes) { var bh = bodyh / rows; nh = Math.min(bh - 28, b.maxh || 96);
@@ -214,7 +214,8 @@ function nodes(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols
   var N = {}, gE = grp(svg, t0 + 200 + (b.nodes || []).length * 220, null, 'fade');
   (b.nodes || []).forEach(function (n, i) { var g = grp(svg, t0 + 150 + i * 220, n.t), k = K(g), cs = n.cs || 1, rs = n.rs || 1, nx = x0 + n.c * (cw + gx), nw = cw * cs + gx * (cs - 1), ny = rowy[n.r], nhh = rowy[n.r + rs - 1] + nh - ny, ts = tone(n.tone), st = n.tone === 'strong';
     k.rect(nx, ny, nw, nhh, ts[0]); var items = [[n.t, b.fs || (nw >= 190 && nhh >= 84 ? 20 : 18), 700, ts[1]]]; if (n.fig) items.unshift([n.fig, 26, 800, st ? 'white' : 'gdk']); if (n.s) items.push([n.s, 16, 400, ts[2]]);
-    k.stack(nx, ny, nw, nhh, items, { pad: 12, gap: 4 }); if (n.badge) k.chip(nx + 10, ny - 12, n.badge, 'warn', 'white', 13, 22);
+    var icx = 0; if (n.icon) { var isz = n.isz || (nhh >= 70 ? 34 : 26); iconSvg(g, n.icon, nx + 12, ny + (nhh - isz) / 2, isz, st ? 'gon' : 'g'); icx = isz + 10 }
+    k.stack(nx + icx, ny, nw - icx, nhh, items, { pad: 12, gap: 4 }); if (n.badge) k.chip(nx + 10, ny - 12, n.badge, 'warn', 'white', 13, 22);
     N[n.id] = [nx, ny, nw, nhh, n.c, n.r] });
   function port(id, p, o) { var q = N[id]; o = o || 0; return { r: [q[0] + q[2], q[1] + q[3] / 2 + o], l: [q[0], q[1] + q[3] / 2 + o], t: [q[0] + q[2] / 2 + o, q[1]], b: [q[0] + q[2] / 2 + o, q[1] + q[3]] }[p] }
   (b.edges || []).forEach(function (e) { if (!N[e.a] || !N[e.b]) return; var A0 = N[e.a], B0 = N[e.b], pa = e.pa, pb = e.pb;
@@ -272,6 +273,7 @@ function matrix(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], lab
 /* 아이콘 — 라인 아이콘(Lucide 이름) 또는 'tf:<코드>' = Tossface 원본 그림. Tossface 를 쓴 장은 각주에 출처 문구가 붙음 */
 var usedTF = false;
 function iconSvg(g, name, x, y, size, color) { name = String(name || '');
+  if (name.indexOf('logo:') === 0) { ECOM.coLogo(g, x, y, size, size, name.slice(5)); return }
   if (name.indexOf('tf:') === 0) { var src = (ECOM.TF || {})[name.slice(3)]; if (!src) return; E('image', { href: src, x: x, y: y, width: size + 2, height: size + 2, 'data-k': 'emoji' }, g); usedTF = true; return }
   var body = (ECOM.ICONS || {})[name]; if (!body) return;
   var w = E('g', { transform: 'translate(' + x + ',' + y + ') scale(' + (size / 24).toFixed(3) + ')', fill: 'none', stroke: col(color || 'g'), 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': 'icon' }, g); w.innerHTML = body }

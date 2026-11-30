@@ -35,7 +35,7 @@
 | `timeline` | 사건 순서, 일정 | `t0` `t1` · `events[{at, t, d, s, side:"up|down", tone, dx, w}]` · `phases[{a, b, t, tone}]` · `ticks[[값, 글]]` · `ew` `pad` |
 | `layers` | 구조, 계층 / 포함 관계 | `layers[{t, n, s, chips[], tone, to}]` · `mode:"nest"`(포함 겹) · `flow`(층 사이 화살) · `tw` `sw` |
 | `pict` | 규모 환산 | `rows[{label, sub, n, on, v, unit, tone, delta}]` · `icon:"drum|box|person|doc"` · `sz` `labw` `valw` `key` `box` |
-| `nodes` | 인과, 과정, 주체별 처리 순서, 갈림, 순환 | `cols` `rows` · `nodes[{id, c, r, cs, rs, t, s, fig, tone, badge}]` · `edges[{a, b, pa, pb:"r|l|t|b", oa, ob, m, off, style:"solid|main|dash|warn", lab, lp, lbg}]` · `lanes[]`(주체별 줄) · `colhead[]`(\* 로 시작하면 강조) · `gx` `gy` `maxh` `fs` |
+| `nodes` | 인과, 과정, 주체별 처리 순서, 갈림, 순환 | `cols` `rows` · `nodes[{id, c, r, cs, rs, t, s, fig, tone, badge, icon, isz}]` · `edges[{a, b, pa, pb:"r|l|t|b", oa, ob, m, off, style:"solid|main|dash|warn", lab, lp, lbg}]` · `lanes[]`(주체별 줄) · `colhead[]`(\* 로 시작하면 강조) · `gx` `gy` `maxh` `fs` |
 | `line` | 추이, 변화 | `x[]` · `y{min, max, step, unit}` · `series[{name, v[], tone, dash, show[], ldy, vdy}]` · `bands[{a, b, t}]` · `ref{v, t}` · `notes[{i, v, t, dx, dy}]` · `xstep` `rpad` |
 | `dist` | 분포 | `groups[{label, dots{값: 개수}, box[q1, 중앙, q3], lo, hi}]` · `y{min, max, step, unit}` · `ref{v, t}` |
 | `matrix` | 2×2 나눔 | `quads[{t, s, items[], tone}]`(왼위, 오른위, 왼아래, 오른아래) · `xaxis` `yaxis` |
@@ -98,7 +98,7 @@
 
 ## 아이콘과 색 틀
 
-- 카드(`cards`)와 타일(`tiles`)의 `icon`: 라인 아이콘 이름(`style/icons`, Lucide, ISC: database, cpu, shield-check 등 24종) 또는 `tf:<코드>`(Tossface 원본 그림, `style/tossface`, 예: `tf:u1F33E`).
+- 카드(`cards`), 타일(`tiles`), 상자(`nodes`), 대결 판(`versus` a/b)의 `icon`: `logo:<회사 이름>`(비공개 회사 로고 = 작업 저장소 `_private/logos/<이름>.svg|png` 또는 스킬 `brand/logos/`, 공개 저장소에 넣지 않음, 없으면 첫 글자 칸 — 엔비디아, 구글, AMD, 인텔, 삼성전자, 애플, 테슬라, 오픈AI, 앤트로픽, 메타, 오라클, 브로드컴, 화웨이, 알리바바, Arm, 아마존, xAI, TSMC, SK하이닉스, ASML, 마이크론, 코어위브, 딥시크, 소프트뱅크, CXMT, SMIC, AWS, 마이크로소프트, 메가스피드, 홈플러스, 텐센트) 또는 라인 아이콘 이름(`style/icons`, Lucide, ISC: database, cpu, shield-check 등 24종) 또는 `tf:<코드>`(Tossface 원본 그림, `style/tossface`, 예: `tf:u1F33E`).
 - Tossface 사용 조건(토스 저작권 안내, 라이선스 전문 = `style/tossface/LICENSE.txt`): 누구나 무료, 변형 금지, 소스코드로 변환해 게재 금지, 출처 표기. 그래서 저장소에는 원본 파일만 두고 `ecs.py` 가 덱을 만들 때 그림으로 넣으며, 쓴 장의 각주 끝에 「이모지: 토스팀에서 제공한 토스페이스」가 자동으로 붙는다.
 - `skin`: `navy`(남색), `plain`(회색), `paper`(종이 질감 : 칸 면만 옅은 종이 색과 6% 결, 장 바탕은 흰색). 없으면 ECOM 초록. 벤토 틀(`bentoG`, `bentoL`)은 4단계 틀과 함께.
 - 지도와 인체는 엔진의 기존 화면 종류(`fullmap` · `map` · `body` 등)를 쓴다.

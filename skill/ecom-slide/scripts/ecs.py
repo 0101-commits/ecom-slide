@@ -1130,7 +1130,15 @@ def engine(lib, v3=True, brand=True, extra=None):
     art = kick_art(st / "brand" / "kick")
     if art:
         logo["art"] = art
-    co = {f.stem: "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode() for f in sorted((st / "brand" / "logos").glob("*.png"))} if (st / "brand" / "logos").is_dir() else {}
+    co = {}
+    # 회사 로고(비공개): 스킬 안 brand/logos 또는 작업 저장소 _private/logos(스킬 복사로 지워지지 않는 자리). png 또는 svg, 같은 이름이면 png 먼저
+    for ld in (st / "brand" / "logos", Path.cwd() / "_private" / "logos"):
+        if not ld.is_dir():
+            continue
+        for f in sorted(ld.glob("*.svg")):
+            co[f.stem] = "data:image/svg+xml;base64," + base64.b64encode(f.read_bytes()).decode()
+        for f in sorted(ld.glob("*.png")):
+            co[f.stem] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
     if co:  # 회사 로고(비공개) — 없으면 엔진이 글자 칸으로
         logo["co"] = co
     return (st / "deck.css").read_text(encoding="utf-8"), js, logo
