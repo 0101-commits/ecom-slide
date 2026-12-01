@@ -411,6 +411,32 @@ def design_checks(deck, lib, add, glossary=None):
                 continue
             add(i, "되물음 이게 뭐야", CONF, f"「{t}」 가 처음 나오는데 풀이(괄호, 「:」, 「=」)나 부록 고리가 없음 — 한 줄 풀이(무엇 + 왜 중요) 또는 빼기(4권 B04)")
             break
+    # 13판 새 점검(45행 중 글로만 있던 규칙): 꼬리표 단위, 국기 섞임, 노란 강조
+    for i, s in enumerate(sl, 1):
+        bs = str(eb(s).get("basis", ""))
+        if re.search(r"단위\s*[:：]", bs):
+            add(i, "꼬리표 단위", FIX, f"꼬리표 basis 「{bs[:30]}」에 단위를 몰아 씀 — 단위는 값 옆, 장 공통 단위만 각주 첫 줄(4권 B07)")
+        sj = json.dumps(s, ensure_ascii=False)
+        if "flag:" in sj:
+            bare = []
+            def walk(o):
+                if isinstance(o, dict):
+                    t = " ".join(str(o.get(k, "")) for k in ("t", "name", "label", "k") if isinstance(o.get(k), str))
+                    if t and not any(str(o.get(k, "")).startswith("flag:") for k in ("icon", "fig", "flag")) and re.search(r"(^|[\s(])(美|中|日|韓|獨|英|佛|미국|중국|일본|독일|네덜란드|대만|한국|유럽)(?=[\s,)]|$)", t) and len(t) <= 14:
+                        bare.append(t)
+                    for v in o.values():
+                        walk(v)
+                elif isinstance(o, list):
+                    for v in o:
+                        walk(v)
+            walk(s.get("blocks") or [])
+            if bare:
+                add(i, "국기 섞임", CONF, f"국기를 쓴 장인데 나라를 글자로만 쓴 칸: {', '.join(bare[:3])} — 한 그림 안 나라 표시는 모두 국기(3권 D03)")
+        for hx in (set(re.findall(r"#([0-9A-Fa-f]{6})", sj)) if s.get("kind") != "fullmap" else ()):   # 전면 지도의 금색 점 = 외국계 공장 뜻(12판)
+            r, g, b = int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16)
+            if r > 200 and g > 170 and b < 130 and r - b > 110:
+                add(i, "노란 강조", CONF, f"#{hx} — 노란 강조 금지, 같은 녹색 계열로 한 곳만(5권 V02)")
+                break
     if nocard:
         add(0, "장 설계 카드 없음", CONF, f"blocks 본문 장 {len(nocard)}개에 card.msg, card.rel 없음({', '.join(map(str, nocard[:12]))}{' …' if len(nocard) > 12 else ''}) — 메시지 → 관계 → 도식을 먼저(3권)")
 
