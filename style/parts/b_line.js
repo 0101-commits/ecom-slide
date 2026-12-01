@@ -258,6 +258,8 @@ ECOM.parts.line = function (bd, s, ctx) { if (s.layout && LAY[s.layout]) return 
     var lb = u.label(eg, x, y, ev.text, { anchor: an, size: 13.5, pt: pv != null ? [X(ev.at), Y(pv)] : null, leader: !!ev.leader }); if (ev.sub) { lb.sub = T(eg, x, y + 17, ev.sub, { 'text-anchor': an, 'font-size': 12.5, fill: C.mute }); lb.below = 17 } L.push(lb) });
   /* 차이 화살 */
   (s.arrows || []).forEach(function (ar) { var g = h.lv(svg, 4), x = X(ar.at) + (ar.dx || 0), sd = ar.side || 1; h.arrow2(g, x, Y(ar.a), Y(ar.b), C.dark);
+    /* 10판 : 화살이 점에서 떨어져 있으면 점 → 화살 끝 가로 점선(어느 점을 가리키는지 정확히) */
+    if (Math.abs(x - X(ar.at)) > 4) [ar.a, ar.b].forEach(function (v) { E('path', { d: 'M' + X(ar.at).toFixed(1) + ' ' + Y(v).toFixed(1) + ' H' + (x + (x > X(ar.at) ? 6 : -6)).toFixed(1), fill: 'none', stroke: C.dark, 'stroke-width': 1.5, 'stroke-dasharray': '3 4', opacity: .7, 'data-k': 'arrowguide' }, g) });
     var ty = (Y(ar.a) + Y(ar.b)) / 2; T(g, x + sd * 10, ty - 2, ar.text, { 'font-size': 14, 'font-weight': 700, fill: C.dark, 'text-anchor': sd > 0 ? 'start' : 'end' });
     if (ar.sub) T(g, x + sd * 10, ty + 15, ar.sub, { 'font-size': 12.5, fill: C.mute, 'text-anchor': sd > 0 ? 'start' : 'end' }) });
   /* 다음 구역 갈래 · 범위 */
@@ -281,7 +283,7 @@ ECOM.parts.line = function (bd, s, ctx) { if (s.layout && LAY[s.layout]) return 
   if (s.box) { var bx = s.box, g5 = h.lv(svg, 7), xa = BX.l, xb2 = BX.l + BX.w, ya = BX.t, items = bx.items || [], hh = BX.h;
     E('rect', { x: xa, y: ya, width: xb2 - xa, height: hh, rx: 10, fill: C.g08, stroke: C.g40 }, g5);
     var tcw = h.textW(bx.title || '시사점', 13.5, 1) + 28; E('rect', { x: xa + 12, y: ya + 12, width: tcw, height: 28, rx: 14, fill: C.dark }, g5); T(g5, xa + 12 + tcw / 2, ya + 31, bx.title || '시사점', { 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: '#fff' });
-    var yy = ya + 64; items.forEach(function (t, k) { var ls = itL[k] || [String(t)]; if (bx.bullet === 'dot') E('circle', { cx: xa + 24, cy: yy - 5, r: 4, fill: C.main }, g5); else { E('circle', { cx: xa + 24, cy: yy - 5, r: 9.5, fill: C.main }, g5); T(g5, xa + 24, yy - 1, String(k + 1), { 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700, fill: '#fff' }) }
+    var yy = ya + 64; items.forEach(function (t, k) { var ls = itL[k] || [String(t)]; if (bx.bullet !== 'num') E('circle', { cx: xa + 24, cy: yy - 5, r: 4.5, fill: C.main }, g5); else { E('circle', { cx: xa + 24, cy: yy - 5, r: 9.5, fill: C.main }, g5); T(g5, xa + 24, yy - 1, String(k + 1), { 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700, fill: '#fff' }) }
       ls.forEach(function (l, j) { T(g5, xa + 42, yy + j * 19, l, { 'font-size': 14, fill: C.ink }) }); yy += ls.length * 19 + 9 }) }
   /* 결정 줄 */
   if (lanes.length) { T(h.lv(svg, 1), ml, bot + 46, s.lanesTitle || '결정 일지', { 'font-size': 13, 'font-weight': 700, fill: C.sub }); u.laneMarks(svg, lanes, function (i) { return X(i) }, bot + 46, ml, X(nAll - .5), 5) }

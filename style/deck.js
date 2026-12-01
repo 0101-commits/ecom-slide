@@ -51,9 +51,17 @@ function textW(s, size, bold) { var w = 0; s = String(s); if (size >= 10) size =
 function wrap0(s, size, maxW, bold) { var words = String(s).split(' '), L = [], cur = ''; words.forEach(function (w) { var t = cur ? cur + ' ' + w : w;
     if (textW(t, size, bold) > maxW && cur) { L.push(cur); cur = w } else cur = t }); if (cur) L.push(cur); return L }
 /* 9판: 고른 줄바꿈 — 욕심껏 끊으면 마지막 줄에 낱말 하나가 남음(「수출 / 금지」). 줄 수는 그대로 두고 가장 좁은 폭을 찾아 줄 길이를 고르게 */
-function wrap(s, size, maxW, bold) { var L = wrap0(s, size, maxW, bold), n = L.length; if (n < 2 || n > 6 || (typeof D !== "undefined" && D && D.meta && D.meta.greedyWrap)) return L;
+function wrapBal(s, size, maxW, bold) { var L = wrap0(s, size, maxW, bold), n = L.length; if (n < 2 || n > 6) return L;
   var lo = maxW * .45, hi = maxW; for (var i = 0; i < 14; i++) { var mid = (lo + hi) / 2; if (wrap0(s, size, mid, bold).length <= n) hi = mid; else lo = mid }
   var B = wrap0(s, size, hi + .5, bold); return B.length === n ? B : L }
+function wrap(s, size, maxW, bold) { var L = wrap0(s, size, maxW, bold), n = L.length; if (n < 2 || n > 6 || (typeof D !== "undefined" && D && D.meta && D.meta.greedyWrap)) return L;
+  var B = wrapBal(s, size, maxW, bold), Cm = wrapComma(s, size, maxW, bold); return Cm && Cm.length <= n ? Cm : B }
+/* 10판 : 표 칸처럼 넓은 칸은 끝까지 채우고(고르게 나누지 않음) 쉼표 뒤를 먼저 끊음 */
+function wrapFill(s, size, maxW, bold) { var L = wrap0(s, size, maxW, bold); if (L.length < 2) return L; var Cm = wrapComma(s, size, maxW, bold); return Cm && Cm.length <= L.length ? Cm : L }
+/* 10판 : 쉼표가 있는 글은 쉼표 뒤에서 끊기(줄 수가 늘지 않을 때만) — 「A100 수출 금지(08), 18나노 / 이하」 같은 끊김 막음 */
+function wrapComma(s, size, maxW, bold) { var P = String(s).split(/(?<=,)\s+/); if (P.length < 2) return null; var L = [], cur = '';
+  P.forEach(function (p) { var t = cur ? cur + ' ' + p : p; if (textW(t, size, bold) <= maxW) { cur = t; return } if (cur) L.push(cur); if (textW(p, size, bold) <= maxW) { cur = p; return } var sub = wrapBal(p, size, maxW, bold); L.push.apply(L, sub.slice(0, -1)); cur = sub[sub.length - 1] });
+  if (cur) L.push(cur); return L }
 function niceTicks(lo, hi, n) { n = n || 5; var span = hi - lo; if (span <= 0) { span = Math.abs(hi) || 1; lo -= span / 2; hi += span / 2; span = hi - lo }
   var st = Math.pow(10, Math.floor(Math.log10(span / n))), err = span / n / st; if (err >= 7.5) st *= 10; else if (err >= 3.5) st *= 5; else if (err >= 1.5) st *= 2;
   var a = Math.floor(lo / st) * st, b = Math.ceil(hi / st) * st, out = []; for (var v = a; v <= b + st / 2; v += st) out.push(+v.toFixed(10)); return { lo: a, hi: b, step: st, ticks: out } }
@@ -156,7 +164,7 @@ function play(root, skip) {
 function settle(root) { if (!root.getAnimations) return; root.getAnimations({ subtree: true }).forEach(function (a) { if (a._fx === 1 && a.playState === 'finished') a.cancel() }) }
 function finish(root) { stopPlay(root); root.querySelectorAll('[data-b],[data-at]').forEach(function (e) { e.style.opacity = '' }); if (root._done) root._done(root); emphOn(root) }
 
-ECOM.h = { snapFs: snapFs, snapSw: snapSw, E: E, T: T, H: H, esc: esc, md: md, nf: nf, textW: textW, wrap: wrap, niceTicks: niceTicks, decOf: decOf, lin: lin, lv: lv, at: at, tri: tri, arrow2: arrow2, orthoD: orthoD,
+ECOM.h = { snapFs: snapFs, snapSw: snapSw, E: E, T: T, H: H, esc: esc, md: md, nf: nf, textW: textW, wrap: wrap, wrapFill: wrapFill, niceTicks: niceTicks, decOf: decOf, lin: lin, lv: lv, at: at, tri: tri, arrow2: arrow2, orthoD: orthoD,
   bracket: bracket, legend: legend, stepD: stepD, lineD: lineD, col: col, num: num, ext: ext, A: A, later: later, dur: dur, RM: RM, cText: cText, EIN: EIN, ESTD: ESTD, EOUT: EOUT, C: C };
 
 /* ───────── 장 만들기 ───────── */

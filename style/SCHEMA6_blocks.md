@@ -47,7 +47,7 @@
 | `section` | 층 단면, 구성 분해(방송 구성) | `layers[{t, v, fig, s, tone:"d|g|m|s|y", minus, hot}]`(아래부터, 두께 = 값), `total{t, v, fig}`(왼쪽 묶음), `unit`, `explode`(층 사이 띄움). 이름표는 오른쪽 칸, 직각 지시선 |
 | `hexmap` | 지역별 값(한국 17 시도 육각 칸, 경계 자료 없음) | `values{시도: 값}`, `bands[경계 1~3개]`, `unit`, `dec`(소수 자리), `rise`(값만큼 솟은 입체), `side`(오른쪽 높은 곳, 낮은 곳 3곳씩, 기본 켬), `legend` |
 | `versus` | 두 대상 맞대결(대결 판, 9판) | `a{name, icon, s, fig, k}`, `b{…}`(왼쪽 판, 오른쪽 판이 테두리로 나뉘고 머리는 진한 띠), `rows[{t, s, a, b, fa, fb, sa, sb, hi, bar}]`(가운데 흰 칩 = 잣대 이름 `t` + 풀이 `s`, 값 밑 풀이 `sa`/`sb`, 숫자 두 값이면 가운데에서 바깥으로 막대, `bar:false` 면 글만), `mid`(가운데 열 폭 196), `hd`(머리 높이 92), `lowWin`(작은 값이 이김), `note`(원인 한 줄). 가운데에는 잣대만, 제3자는 판 밖 |
-| `impl` | Implication 상자(9판 표준) | `t`(기본 'Implication') · `items[문자열 \| {t, s}]` — 흰 칸 + 진한 칩 제목 + 번호 항목. layout 의 한 칸에 둠(도면 안 손그림 금지) |
+| `impl` | Implication 상자(10판 표준) | `t`(기본 'Implication') · `items[문자열 \| {t, s}]` · `fit`(true 면 글 높이로 줄이고 위아래 가운데) — 연한 초록 칸 + 둥근 진한 칩 + 점 항목(선 차트 `box` 와 같은 모양), 글이 적으면 글자를 17 → 20px 까지 키움. layout 의 한 칸에 둠(도면 안 손그림 금지) |
 | `photo` | 사진 합성(근거 제시) | `img`, `ar`, `focus[0~1, 0~1]`, `fade:"right|left|bottom|none"`(그쪽을 흰색으로 흐리게), `calls[{x, y, n, t, s, hot}]`(사진 위 번호 → 흐린 쪽 이름표, 직각 지시선), `credit`(각주에 「사진: …」) |
 
 - `tone`: `strong`(짙은 면, 결론 칸) · `soft`(중간 면) · `ghost` · `warn` · `mid` · `hot`. 없으면 옅은 면.
@@ -120,3 +120,4 @@
 - `area`: 어떤 블록이든 `"area": "제목"` 또는 `{t, s, icon, icons[], tone:'strong', fill:'tint'}` → 블록 둘레에 테두리 판 + 제목 칩(`s` 는 칩 옆 작은 풀이), 블록은 안쪽으로 줄어 그려짐. 내용이 다른 위아래, 좌우 덩어리와 차트 제목에 씀(design_grammar 10절).
 - 자동: nodes 연결선과 plan 화살 선은 그라데이션(시작 옅게 → 화살촉 진하게, `meta.flatArrows:true` 로 끔), 줄(lanes) 안 기본 상자는 흰 칸 + 테두리, 칸 안 글은 고른 줄바꿈(`meta.greedyWrap:true` 로 옛 방식).
 - `meta.srcOptional:true`: 출처 없이 기준일만 있는 장을 「고칠 것」 대신 「확인할 것」으로(정리 자료 덱). 각주는 「2026.11.28 기준」만 보임.
+- **10판 자동**: `edges[].lab`, `pipes[].lab` 은 선을 끊지 않음 — 글자가 들어가는 가로 구간이 있으면 그 선 바로 위, 없으면 세로 선 오른쪽에 바탕 없이(투명) 씀(글자 자리를 gx, gy 로 남길 것). 줄(lanes) 안 기본, `soft`, `ghost` 칸은 흰 칸(soft = 진한 테두리). nodes `warn` 칸 아이콘은 warn 색. 글 줄바꿈은 쉼표 뒤를 먼저(줄 수가 늘지 않을 때), `table` 칸은 끝까지 채움(`wrapFill`). 선 차트 `arrows` 가 점에서 떨어져 있으면(`dx`) 점 → 화살 끝 가로 점선.

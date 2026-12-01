@@ -27,7 +27,7 @@ function K(g) {
   function lines(t, fs, maxW, w) { return h.wrap(String(t), fs, maxW, (w || 400) >= 700) }
   function measure(w, items, pad, gap) { var tot = 0, k = 0; items.forEach(function (it) { if (!it || !it[0]) return; tot += lines(it[0], it[1], w - 2 * pad, it[2]).length * Math.round(it[1] * 1.42); k++ }); return tot + gap * Math.max(k - 1, 0) }
   function stack(x, y, w, hh, items, o) { o = o || {}; var pad = o.pad == null ? 12 : o.pad, gap = o.gap == null ? 6 : o.gap, al = o.align || 'middle', va = o.valign || 'middle', bl = [], tot = 0;
-    items.forEach(function (it) { if (!it || !it[0]) return; var L = lines(it[0], it[1], w - 2 * pad, it[2]), lh = Math.round(it[1] * 1.42); bl.push([L, it, lh]); tot += L.length * lh });
+    items.forEach(function (it) { if (!it || !it[0]) return; var L = o.fill && h.wrapFill ? h.wrapFill(String(it[0]), it[1], w - 2 * pad, (it[2] || 400) >= 700) : lines(it[0], it[1], w - 2 * pad, it[2]), lh = Math.round(it[1] * 1.42); bl.push([L, it, lh]); tot += L.length * lh });
     tot += gap * Math.max(bl.length - 1, 0); var yy = va === 'middle' ? y + (hh - tot) / 2 : y + pad;
     bl.forEach(function (b) { b[0].forEach(function (l) { var base = yy + b[2] * .5 + b[1][1] * .35; if (al === 'middle') text(x + w / 2, base, l, b[1][1], b[1][2], b[1][3], 'middle'); else text(x + pad, base, l, b[1][1], b[1][2], b[1][3]); yy += b[2] }); yy += gap });
     return tot }
@@ -107,7 +107,7 @@ function table(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols
     E('line', { x1: x, x2: x + w, y1: yy + rh, y2: yy + rh, stroke: col('line'), 'stroke-width': 1.5 }, g);
     row.forEach(function (cell, i) { var d = typeof cell === 'object' && cell ? cell : { t: cell }, fs = d.fs || (i === 0 && rh >= 84 ? 20 : 18), wt = i === 0 || d.b ? 700 : 400;
       var fill = { strong: 'gdk', mute: 'mute', warn: 'warn' }[d.tone] || 'ink', items = [[String(d.t), fs, d.tone === 'strong' ? 700 : wt, fill]]; if (d.s) items.push([d.s, 16, 400, 'mute']);
-      k.stack(xs[i], yy, xs[i + 1] - xs[i], rh, items, { pad: 14, align: (cols[i] || {}).align === 'c' ? 'middle' : 'start', gap: 2 }) }) }) }
+      k.stack(xs[i], yy, xs[i + 1] - xs[i], rh, items, { pad: 14, align: (cols[i] || {}).align === 'c' ? 'middle' : 'start', gap: 2, fill: (cols[i] || {}).align !== 'c' }) }) }) }
 
 /* bars : 가로 막대 — items[{label, sub, v, vt, tone, segs[[이름, 값]], hero, note}] · unit · max · delta{a, b, t} · ref{v, t} */
 function bars(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], it = b.items || [], n = it.length, unit = b.unit || '', mx = b.max || Math.max.apply(null, it.map(function (a) { return a.v }));
@@ -206,8 +206,13 @@ function pict(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], rows 
 
 /* 연결선 이름표 — 가장 긴 마디 가운데(lp 로 마디 고름)에 바탕색 가림 칸 */
 function linkLab(g, pts, lab, tn, lbg, lp) { var segs = []; for (var i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
-  var k = lp != null ? lp : segs.reduce(function (bi, s0, j) { var L = function (q) { return Math.abs(q[0][0] - q[1][0]) + Math.abs(q[0][1] - q[1][1]) }; return L(s0) > L(segs[bi]) ? j : bi }, 0), a = segs[k], mx = (a[0][0] + a[1][0]) / 2, my = (a[0][1] + a[1][1]) / 2, ww = h.textW(lab, 16, true) + 14;
-  E('rect', { x: mx - ww / 2, y: my - 14, width: ww, height: 28, rx: 0, fill: col(lbg || 'white') }, g); T(g, mx, my + 6, lab, { 'font-size': 16, 'font-weight': 600, fill: col(tn === 'axis' ? 'sub' : tn), 'text-anchor': 'middle' }) }
+  var ww = h.textW(lab, 16, true) + 14, Lq = function (q) { return Math.abs(q[0][0] - q[1][0]) + Math.abs(q[0][1] - q[1][1]) }, hzOk = segs.map(function (q, j) { return Math.abs(q[0][1] - q[1][1]) < 1 && Lq(q) >= ww + 10 ? j : -1 }).filter(function (j) { return j >= 0 });
+  /* 10판 : 글자가 들어가는 가로 구간이 있으면 그중 가장 긴 곳(선 위 글자), 없으면 가장 긴 구간 */
+  var k = lp != null ? lp : hzOk.length ? hzOk.reduce(function (bi, j) { return Lq(segs[j]) > Lq(segs[bi]) ? j : bi }, hzOk[0]) : segs.reduce(function (bi, s0, j) { return Lq(s0) > Lq(segs[bi]) ? j : bi }, 0), a = segs[k], mx = (a[0][0] + a[1][0]) / 2, my = (a[0][1] + a[1][1]) / 2;
+  /* 10판 : 선을 끊지 않음 — 가로 선은 글자를 선 바로 위에, 세로 선은 선 오른쪽에(바탕 칸 없음, 투명) */
+  var fc = col(tn === 'axis' ? 'sub' : tn === 'g40' || tn === 'g18' ? 'g' : tn), hz = Math.abs(a[0][1] - a[1][1]) < 1;
+  if (hz) T(g, mx, my - 9, lab, { 'font-size': 16, 'font-weight': 600, fill: fc, 'text-anchor': 'middle', 'data-k': 'linklab' });
+  else T(g, mx + 9, my + 6, lab, { 'font-size': 16, 'font-weight': 600, fill: fc, 'text-anchor': 'start', 'data-k': 'linklab' }) }
 
 /* nodes : 상자 + 직각 연결선 — cols · rows · nodes[{id, c, r, cs, rs, t, s, fig, tone, badge, icon('logo:엔비디아' 등), isz}] · edges[{a, b, pa, pb, oa, ob, m, off, style:'solid|main|dash|warn', lab, lp, lbg}] · lanes[] · colhead[] · gx · gy · maxh · fs */
 function nodes(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols = b.cols, rows = b.rows, lanes = b.lanes, chd = b.colhead, lw = lanes ? 132 : 0, top = (chd ? 44 : 0) + Math.max((b.nodes || []).some(function (q) { return q.badge && q.r === 0 }) ? 14 : 0, Math.max.apply(null, [0].concat((b.edges || []).filter(function (e) { return e.pa === 't' && e.pb === 't' }).map(function (e) { return (e.off || 22) + (e.lab ? 16 : 4) })))), gx = b.gx == null ? 64 : b.gx, gy = b.gy == null ? 40 : b.gy;
@@ -219,8 +224,8 @@ function nodes(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols
   (chd || []).forEach(function (nm, c) { var st = nm.charAt(0) === '*'; nm = nm.replace(/^\*/, ''); k0.rect(x0 + c * (cw + gx), y, cw, 30, st ? 'gdk' : 'g18'); k0.text(x0 + c * (cw + gx) + cw / 2, y + 20, nm, 16, 700, st ? 'white' : 'gdk', 'middle') });
   var N = {}, gE = grp(svg, t0 + 200 + (b.nodes || []).length * 220, null, 'fade');
   (b.nodes || []).forEach(function (n, i) { var g = grp(svg, t0 + 150 + i * 220, n.t), k = K(g), cs = n.cs || 1, rs = n.rs || 1, nx = x0 + n.c * (cw + gx), nw = cw * cs + gx * (cs - 1), ny = rowy[n.r], nhh = rowy[n.r + rs - 1] + nh - ny, ts = tone(n.tone), st = n.tone === 'strong';
-    var nr = k.rect(nx, ny, nw, nhh, ts[0]); if (lanes && !n.tone) { nr.setAttribute('fill', '#FFFFFF'); nr.setAttribute('stroke', '#BFD6CB'); nr.setAttribute('stroke-width', 1.5) } var items = [[n.t, b.fs || (nw >= 190 && nhh >= 84 ? 20 : 18), 700, ts[1]]]; if (n.fig) items.unshift([n.fig, 26, 800, st ? 'white' : 'gdk']); if (n.s) items.push([n.s, 16, 400, ts[2]]);
-    var icx = 0; if (n.icon) { var isz = n.isz || (nhh >= 70 ? 34 : 26); iconSvg(g, n.icon, nx + 12, ny + (nhh - isz) / 2, isz, st ? 'gon' : 'g'); icx = isz + 10 }
+    var nr = k.rect(nx, ny, nw, nhh, ts[0]); if (lanes && (!n.tone || n.tone === 'soft' || n.tone === 'ghost')) { var sf = n.tone === 'soft'; nr.setAttribute('fill', '#FFFFFF'); nr.setAttribute('stroke', sf ? C.g65 : '#BFD6CB'); nr.setAttribute('stroke-width', sf ? 2 : 1.5) } /* 10판 : 줄 바탕(well, card)과 비슷한 옅은 칸 금지 — 줄 안 칸은 흰 칸, 강조(soft)는 진한 테두리 */ var items = [[n.t, b.fs || (nw >= 190 && nhh >= 84 ? 20 : 18), 700, ts[1]]]; if (n.fig) items.unshift([n.fig, 26, 800, st ? 'white' : 'gdk']); if (n.s) items.push([n.s, 16, 400, ts[2]]);
+    var icx = 0; if (n.icon) { var isz = n.isz || (nhh >= 70 ? 34 : 26); iconSvg(g, n.icon, nx + 12, ny + (nhh - isz) / 2, isz, st ? 'gon' : n.tone === 'warn' ? 'warn' : 'g'); icx = isz + 10 }
     k.stack(nx + icx, ny, nw - icx, nhh, items, { pad: 12, gap: 4 }); if (n.badge) k.chip(nx + 10, ny - 12, n.badge, 'warn', 'white', 13, 22);
     N[n.id] = [nx, ny, nw, nhh, n.c, n.r] });
   function port(id, p, o) { var q = N[id]; o = o || 0; return { r: [q[0] + q[2], q[1] + q[3] / 2 + o], l: [q[0], q[1] + q[3] / 2 + o], t: [q[0] + q[2] / 2 + o, q[1]], b: [q[0] + q[2] / 2 + o, q[1] + q[3]] }[p] }
@@ -722,14 +727,18 @@ function versus(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], A =
         L.forEach(function (l) { k.text(Q[2] + sw / 2, yy2, l, 19, 800, Q[3] ? 'gdk' : 'ink', 'middle'); yy2 += 26 }); S2.forEach(function (l) { k.text(Q[2] + sw / 2, yy2 - 2, l, 15, 400, 'sub', 'middle'); yy2 += 21 }) }) } });
   if (b.note) { var gn = grp(svg, t0 + 900 + rows.length * 220, 'note', 'rise'), kn = K(gn); kn.rect(x, y + H - noteH, w, noteH, 'gdk'); kn.text(x + 24, y + H - noteH / 2 + 7, b.note, 18, 700, 'white') } }
 
-/* impl : Implication 상자(9판 표준) — t(기본 'Implication') · items[문자열 | {t, s}] · 흰 칸 + 진한 칩 제목 + 번호 항목 */
-function impl(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], it = b.items || [], g = grp(svg, t0, 'impl', 'fade'), k = K(g), pad = 20;
-  E('rect', { 'data-keep': 1, 'data-k': 'impl', x: x, y: y, width: w, height: H, rx: 10, fill: '#FFFFFF', stroke: C.g40, 'stroke-width': 1.5 }, g);
-  var cw = k.chip(x + pad, y + pad, b.t || 'Implication', 'gdk', 'white', 16, 30);
-  var R = it.map(function (q) { q = typeof q === 'string' ? { t: q } : q; var L = h.wrap(q.t || '', 17, w - pad * 2 - 34, true), S2 = q.s ? h.wrap(q.s, 15, w - pad * 2 - 34, false) : []; return [L, S2, L.length * 24 + S2.length * 21] }),
-    tot = R.reduce(function (a, r) { return a + r[2] }, 0), gap = Math.min(26, Math.max(10, (H - pad * 2 - 54 - tot) / Math.max(1, R.length))), yy = y + pad + 30 + 24;
-  R.forEach(function (r, i) { var gi = grp(svg, t0 + 300 + i * 250, null, 'fade'), ki = K(gi); E('circle', { cx: x + pad + 11, cy: yy + 6, r: 11, fill: C.g18 }, gi); T(gi, x + pad + 11, yy + 11, String(i + 1), { 'font-size': 13, 'font-weight': 800, fill: C.dark, 'text-anchor': 'middle' });
-    var ty = yy + 12; r[0].forEach(function (l) { ki.text(x + pad + 34, ty, l, 17, 700, 'ink'); ty += 24 }); r[1].forEach(function (l) { ki.text(x + pad + 34, ty - 1, l, 15, 400, 'sub'); ty += 21 }); yy += r[2] + gap }) }
+/* impl : Implication 상자(10판 표준 = 선 차트 시사점 상자와 같은 모양) — t(기본 'Implication') · items[문자열 | {t, s}] · fit(true 면 글 높이에 맞춰 상자를 줄이고 위아래 가운데)
+   연한 초록 칸(g08) + 테두리(g40) + 둥근 진한 칩 제목 + 점 항목. 글이 적어 빈 곳이 크면 글자를 키워 채움(17 → 최대 20) */
+function impl(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], it = b.items || [], g = grp(svg, t0, 'impl', 'fade'), k = K(g), pad = 22, tw = w - pad * 2 - 22;
+  function lay(f1) { var f2 = f1 - 2, l1 = Math.round(f1 * 1.42), l2 = Math.round(f2 * 1.42); return it.map(function (q) { q = typeof q === 'string' ? { t: q } : q; var L = h.wrap(q.t || '', f1, tw, !!q.s), S2 = q.s ? h.wrap(q.s, f2, tw, false) : []; return [L, S2, L.length * l1 + S2.length * l2, f1, f2, l1, l2, !!q.s] }) }
+  var fs = 17, R = lay(fs), tot = function (r) { return r.reduce(function (a, q) { return a + q[2] }, 0) }, room = H - pad * 2 - 48;
+  while (fs < 20 && tot(lay(fs + 1)) + R.length * 22 < room * .78) { fs++; R = lay(fs) }
+  var need = tot(R) + pad * 2 + 48 + Math.max(0, R.length - 1) * 18 + 6, y0 = y; if (b.fit && need < H) { y0 = y + (H - need) / 2; H = need }
+  E('rect', { 'data-keep': 1, 'data-k': 'impl', x: x, y: y0, width: w, height: H, rx: 10, fill: C.g08, stroke: C.g40, 'stroke-width': 1.5 }, g);
+  var tt = b.t || 'Implication', cww = h.textW(tt, 15, 1) + 32; E('rect', { x: x + pad, y: y0 + pad - 4, width: cww, height: 32, rx: 16, fill: C.dark }, g); T(g, x + pad + cww / 2, y0 + pad + 17, tt, { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: '#fff' });
+  var gap = Math.min(30, Math.max(12, (H - pad * 2 - 48 - tot(R)) / Math.max(1, R.length))), yy = y0 + pad + 44 + (R.length ? R[0][5] * .72 : 0);
+  R.forEach(function (r, i) { var gi = grp(svg, t0 + 300 + i * 250, null, 'fade'), ki = K(gi); E('circle', { cx: x + pad + 6, cy: yy - r[3] * .36, r: 4.5, fill: C.main }, gi);
+    var ty = yy; r[0].forEach(function (l) { ki.text(x + pad + 22, ty, l, r[3], r[7] ? 700 : 500, 'ink'); ty += r[5] }); r[1].forEach(function (l) { ki.text(x + pad + 22, ty - 1, l, r[4], 400, 'sub'); ty += r[6] }); yy += r[2] + gap }) }
 
 /* photo : 사진 합성 — img(주소 · data:) · ar(가로 ÷ 세로) · focus[0~1, 0~1](잘릴 때 남길 곳) · fade('right' 기본 | 'left' | 'bottom' | 'none' : 그쪽을 흰색으로 흐리게)
    calls[{x, y, n, t, s, hot}](사진 위 0~1 자리 → 흐린 쪽 이름표, 직각 지시선) · credit(각주에 「사진: …」으로 붙음) */
