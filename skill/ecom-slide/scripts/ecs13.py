@@ -57,6 +57,27 @@ def is_body(s):
 # ───────── 헤드 점검(2권) ─────────
 # H05 절을 잇는 쉼표: 연결 어미 + 쉼표. 「재고, 보고, 투자, 적자」 같은 명사 + 쉼표는 안 걸리게 어미 앞 글자를 좁힘
 CLAUSE_COMMA = re.compile(r"(?:[었았였했됐겠쳤졌렸왔갔났웠켰셨이하되지]고|(?:으|이|하|되|었으|였으|했으|됐으)며|지만|(?:으|었으|였으|했으|됐으|었|았|였|했)나|는데|은데|면서|(?:해|되어|돼|어|아|여)서|므로|(?:으|하|되|라)면),")
+def _ss(ch):
+    """받침이 ㅆ 인 글자(었, 랐, 났, 했 …) = 과거 시제"""
+    c = ord(ch) - 0xAC00
+    return 0 <= c < 11172 and c % 28 == 20
+
+
+def clause_end(w):
+    """쉼표 앞 낱말이 절을 끝내는 연결 어미인가(명사 나열 「재고, 보고, 투자, 적자」는 아님)"""
+    w = re.sub(r"[)\]」』'\"]+$", "", w)
+    if len(w) < 2:
+        return False
+    a, b = w[-2], w[-1]
+    if b == "고":
+        return _ss(a) or a in "이하되지"
+    if b == "며":
+        return True
+    if b == "나":
+        return w.endswith("으나") or _ss(a)
+    return bool(re.search(r"(지만|는데|은데|던데|면서|해서|어서|아서|여서|되어서|므로|으면|하면|되면|이면|라면)$", w))
+
+
 H_TALK = re.compile(r"(같아[ 서]|막혀[ 서]?|늘어[ 서]|줄어[ 서]|벌어야|돈을 벌|싸져|비싸서|됐어|했어|거야)")   # H06 입말 활용
 H_CAVEAT = re.compile(r"(확인되지 않|확인된 바 없|공식 자료[로가는]|공식 발표[는가]? 없|알려지지 않|공개되지 않|미확인|불확실하지만)")   # H10 단서
 NUM = re.compile(r"(?<![\d.])([+−-]?\d[\d,]*(?:\.\d+)?)\s*(%p|%|배|조|억|만|천|달러|원|엔|위안|나노|nm|GB|TB|bp|개|곳|대|명|층|건|년|개월|월|일|분기|세대)?")
@@ -99,9 +120,10 @@ def head_checks(deck, add, glossary=None):
         h = head_of(s)
         if not h:
             continue
-        for m in CLAUSE_COMMA.finditer(h):
-            add(i, "헤드 절 쉼표", FIX, f"「{h[max(0, m.start() - 8):m.end()]}」 — 절 끝 쉼표 없이 「-고, -며, -자」로 이어 말하듯(2권 H05)")
-            break
+        for m in re.finditer(r"(\S+),", h):
+            if clause_end(m.group(1)):
+                add(i, "헤드 절 쉼표", FIX, f"「{h[max(0, m.end() - 12):m.end()]}」 — 절 끝 쉼표 없이 「-고, -며, -자」로 이어 말하듯(2권 H05)")
+                break
         m = H_TALK.search(h)
         if m:
             add(i, "헤드 입말", CONF, f"「{m.group(0).strip()}」 — 보고서체 표준어로(유사하며, 경색되어, 증가해, 수익을 창출해야, 2권 H06)")
@@ -132,7 +154,12 @@ TERM_RX = re.compile(r"(?<![A-Za-z0-9])([A-Z][A-Za-z0-9]*[A-Z0-9][A-Za-z0-9\-]*|
 
 
 def toks(t):
-    return {w for w in re.findall(r"[가-힣A-Za-z0-9]{2,}", t or "") if w not in STOP}
+    out = set()
+    for w in re.findall(r"[가-힣A-Za-z0-9]{2,}", t or ""):
+        w = re.sub(r"(에서|으로|의|은|는|이|가|을|를|과|와|로|에)$", "", w) if len(w) > 2 else w
+        if len(w) >= 2 and w not in STOP:
+            out.add(w)
+    return out
 
 
 def date_of(s):
@@ -206,8 +233,9 @@ def plan_checks(outline, add, glossary=None, has_sources=False):
     # 주제 끊김: 같은 묶음 안에서 꼬리표 주제의 핵심어가 다른 주제 둘 이상을 사이에 두고 다시 나옴
     for a in range(len(body)):
         ia, sa = body[a]
-        ta, ga = toks(eb(sa).get("topic", "")), eb(sa).get("group", "")
-        for b in range(a + 3, min(len(body), a + 8)):
+        ga = eb(sa).get("group", "")
+        ta = toks(eb(sa).get("topic", "")) - toks(ga)   # 묶음 이름에 든 낱말(묶음 전체 주제)은 뺌
+        for b in range(a + 2, min(len(body), a + 8)):
             ib, sb = body[b]
             if eb(sb).get("group", "") != ga:
                 break
@@ -379,8 +407,15 @@ def design_checks(deck, lib, add, glossary=None):
         vt = vis_texts(s)
         slide_basis = bool(BASIS.search(txt))
         sj = json.dumps(s, ensure_ascii=False)
-        lists = max([len(re.split(r",\s*|와 |과 ", t)) for _, t in vt] + [0])
+        lists = max([len(re.split(r",\s+|(?<!\d),(?!\d)|와 |과 ", t)) for _, t in vt] + [0])
         said_who = set()
+        hd = head_of(s)
+        for m in WHO.finditer(hd):   # 헤드의 「4사, 5대」는 헤드 안에서 이름을 밝혀야 함(사용자는 헤드를 먼저 읽음: 「4사가 누구냐고」)
+            n = {"두": 2, "세": 3, "네": 4, "다섯": 5}.get(m.group(1)) or int(m.group(1))
+            if not re.search(re.escape(m.group(0)) + r"\s*[(:（]", hd) and len(re.split(r",\s+|(?<!\d),(?!\d)|와 |과 ", hd)) < n:
+                add(i, "되물음 누구", CONF, f"헤드 「{m.group(0)}」 — 헤드 안에서 누구인지 밝힘(괄호나 이름 나열, 4권 B02)")
+                said_who.add(m.group(0))
+                break
         for key, t in vt:
             t2 = re.sub(r"%\s*\(\s*[+−-]?\d[\d.,]*\s*%p\s*\)", "%", t)   # 「72.5%(+13.5%p)」 = 그 값의 변화
             t2 = re.sub(r"\d[\d.,]*\s*%\s*,?\s*[+−-]\d[\d.,]*\s*%p", "%", t2)
@@ -443,7 +478,7 @@ def design_checks(deck, lib, add, glossary=None):
 
 # ───────── 글 규칙 보탬(4권) ─────────
 SRC_WORD = re.compile(r"(원글|메르 블로그|글쓴이|필자|토스페이스)")
-SLIDE_NO = re.compile(r"(\(\d{1,3}장\)|근거\s*\d{1,3}(, ?\d{1,3})*장|\d{1,3}장(에서|과|와|을|를|의|부터|까지)\b)")
+SLIDE_NO = re.compile(r"(\(\d{1,3}장\)|근거\s*\d{1,3}(, ?\d{1,3})*장|\d{1,3}장\s*(참고|참조))")   # 「웨이퍼 100장을」 같은 세는 말은 안 걸림
 
 
 def text_rules(deck, add):
