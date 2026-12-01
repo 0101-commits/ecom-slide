@@ -258,7 +258,7 @@ function buildSlide(x) {
   el.querySelectorAll('[data-count]').forEach(function (e) { e.textContent = cText(e, +e.getAttribute('data-count')) });
   try { bridgeGaps(el) } catch (err) { console.error(err) }
   try { noteMarks(el, s) } catch (err) { console.error(err) }
-  if (!(D && D.meta && D.meta.tips === false)) try { autoTips(el, s) } catch (err) { console.error(err) }   /* meta.tips:false = 마우스 올림 카드 끔(덱 전체) */
+  if (D && D.meta && D.meta.tips === true) try { autoTips(el, s) } catch (err) { console.error(err) }   /* 13판 : 마우스 올림 카드는 기본 끔, meta.tips:true 면 켬 */
   el.querySelectorAll('.lk a').forEach(function (a) { a.addEventListener('click', function (ev) { ev.stopPropagation();
     if (a.getAttribute('data-back')) { back(); return } var j = S.findIndex(function (y) { return y.apx && y.s.appendix === a.getAttribute('data-to') }); if (j >= 0) { origin = cur; go(j, 1) } }) });
   el.querySelectorAll('.ecn-v').forEach(function (v) { v.addEventListener('click', function (ev) { ev.stopPropagation(); setView(el, +v.getAttribute('data-v')) }) });
@@ -306,7 +306,7 @@ function pick(f, t, dir) {
   if (B0.s.transition && NAMES[B0.s.transition]) return B0.s.transition;
   if (A0.apx !== B0.apx) return 'sheet';
   if (B0.s.kind === 'end') return 'fade';
-  if (A0.s.kind === 'cover' || A0.s.kind === 'part' || B0.s.kind === 'part') return (D.meta && D.meta.noWipe) ? 'fade' : 'wipe';   /* meta.noWipe : 초록 면 닦기 대신 겹쳐 사라짐 */
+  if (A0.s.kind === 'cover' || A0.s.kind === 'part' || B0.s.kind === 'part') return (D.meta && D.meta.noWipe === false) ? 'wipe' : 'fade';   /* 13판 : 표지 뒤는 기본 겹쳐 사라짐, meta.noWipe:false 면 초록 면 닦기 */
   if (carryPair(A0.el, B0.el)) return 'num';
   if (B0.s.chart && A0.s.chart === B0.s.chart) return 'carry';
   if (B0.s.kind === 'quadrant' || B0.s.kind === 'discuss') return 'open';
@@ -612,7 +612,7 @@ function runCheck() {
       var dp = null; if (bdE && !CHECK_SHALLOW) { try { dp = deepCheck(el, bdE, k, r0, toS, visible, R) } catch (er) { dp = { error: [String(er && er.message || er).slice(0, 80)] } } }
       return { ov: ov, outS: outS, outB: outB, minF: minF, dp: dp } }
     var ti = textIssues(), nb = nBeats(i), ov = ti.ov, outS = ti.outS, outB = ti.outB, minF = ti.minF, dp = ti.dp || {};
-    if (!(D.meta && D.meta.tips === false) && !(el._tips > 0) && el.querySelector('.bd svg') && /line|bar|combo|minis|zoom|slope|race|rank|map|kpi|odo|heat|donut|waffle|split|bridge/.test(x.s.kind || '')) dp.noTip = ['차트 · 지도 · 숫자에 마우스 올림 카드 없음'];
+    if ((D.meta && D.meta.tips === true) && !(el._tips > 0) && el.querySelector('.bd svg') && /line|bar|combo|minis|zoom|slope|race|rank|map|kpi|odo|heat|donut|waffle|split|bridge/.test(x.s.kind || '')) dp.noTip = ['차트 · 지도 · 숫자에 마우스 올림 카드 없음'];
     if (nb && el._beat) { el._beat(nb); var t2 = textIssues(); t2.ov.forEach(function (x) { if (ov.indexOf(x) < 0) ov.push('[바뀜] ' + x) }); t2.outS.forEach(function (x) { if (outS.indexOf(x) < 0) outS.push('[바뀜] ' + x) }); t2.outB.forEach(function (x) { if (outB.indexOf(x) < 0) outB.push('[바뀜] ' + x) });
       if (t2.dp) Object.keys(t2.dp).forEach(function (key) { dp[key] = dp[key] || []; t2.dp[key].forEach(function (x) { if (dp[key].indexOf(x) < 0 && dp[key].indexOf('[바뀜] ' + x) < 0) dp[key].push('[바뀜] ' + x) }) }); el._beat(0) }
     var gw = 58, gh = 26, cells = new Uint8Array(gw * gh), bd = el.querySelector('.bd');

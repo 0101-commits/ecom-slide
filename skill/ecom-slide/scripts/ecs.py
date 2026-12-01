@@ -877,10 +877,7 @@ def lint3(deck, lib, extra=None):
             add(i, "바탕", "고칠 것", f"{k} · {lay or 'default'} 는 짙은 바탕을 못 견딤 — bg 빼거나 짙은 배치({sorted(hd[1]) if hd else []})로")
         if s.get("bg") and s.get("bg") not in ("mint", "deep", "map"):
             add(i, "바탕", "고칠 것", f"모르는 bg : {s.get('bg')} — mint · deep · map")
-        run = run + 1 if k == prev else 1
-        prev = k
-        if run == 3 and k not in ("cover", "part", "end") and not s.get("appendix"):
-            add(i, "같은 종류 연속", "확인할 것", f"{k} 3장째 — 2장까지 권고")
+        prev = k  # 13판 : 「같은 종류 연속」 뺌 — 관계 맞춤 먼저(rules/3_design.md D25)
         bento_s = (s.get("frame") or (deck.get("meta") or {}).get("frame")) == "bento"
         for f, why in OLD_FIELDS.items():
             if f in s and not (bento_s and f in ("title", "sub")) and not (f == "title" and (k in ("cover", "part", "statement", "term", "further", "discuss", "headline", "label", "rankroll", "body") or (k == "table" and s.get("layout") in ("grow", "marker", "years")))):
@@ -1021,7 +1018,7 @@ def put_candidates(name, files):
 
 
 def lint_var(deck, lib, name=None, derived=0):
-    """덱 변주 규칙(5판 P8) : 같은 그림 반복 · 앞 2회차 그림 · 바탕 섞기 · 파생 부품 수"""
+    """덱 변주 규칙(13판 D25) : 같은 관계 같은 배치 · 바탕 · 파생 부품 수"""
     iss = []
     def add(i, item, sev, msg):
         iss.append({"slide": i, "item": item, "sev": sev, "msg": msg})
@@ -1043,12 +1040,13 @@ def lint_var(deck, lib, name=None, derived=0):
         lay = s.get("layout") or "default"
         if s.get("bg") in ("mint", "deep", "map") or k == "fullmap":
             tinted += 1
-        alts = sorted((handles.get(k) or (set(), set()))[0] - {lay})
-        if (k, lay) in seen and alts:
-            add(i, "같은 그림", "확인할 것" if k in CHART_K else "고칠 것", f"{k} · {lay} 를 {seen[(k, lay)]}장에서 이미 씀 — 다른 배치로({' · '.join(alts[:6])})")
-        seen.setdefault((k, lay), i)
-        if (k, lay) in used and alts:
-            add(i, "앞 회차 그림", "확인할 것", f"{k} · {lay} 는 {used[(k, lay)]} 에서 씀 — 앞 2회차와 다른 배치 권고({' · '.join(alts[:6])})")
+        # 13판 덱 변주(rules/3_design.md D25) : 관계 맞춤 먼저, 변주는 같은 관계 안 배치로만.
+        # 12판까지의 「같은 그림」(같은 kind 두 번째는 다른 배치), 「앞 회차 그림」은 뺌.
+        rel = str(((s.get("card") or {}).get("rel") or "")).split(" ")[0]
+        sig = (rel, k, lay, tuple(sorted(b.get("type", "") for b in (s.get("blocks") or []))))
+        if rel and seen.get("_last") and seen["_last"][0] == sig:
+            add(i, "같은 관계 같은 배치", "확인할 것", f"{rel} 를 앞 장({seen['_last'][1]}장)과 같은 배치로 그림 — 같은 관계가 이어지면 배치(layout, 영역 나눔)를 바꿀 것")
+        seen["_last"] = (sig, i)
     old_bg = [j for j, x in enumerate(deck.get("slides", []), 1) if x.get("bg") in ("mint", "deep")]
     if old_bg:  # 6판 : 모든 장 흰 바탕 — bg mint · deep 은 흰 바탕으로 그려짐(전면 지도 bg map 만 남음)
         add(0, "바탕", "확인할 것", f"bg mint · deep 장 {len(old_bg)}개({', '.join(map(str, old_bg[:8]))}) — 6판은 흰 바탕으로 그림, bg 를 빼도 됨")
