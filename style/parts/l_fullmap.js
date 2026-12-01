@@ -147,9 +147,12 @@ function zoomLike(s, S, ctx, choro) {
     E('circle', { cx: p[0], cy: p[1], r: r, fill: '#F0C27A', 'fill-opacity': .85, stroke: '#06181A', 'data-at': 1700 + j * 120, 'data-fx': 'zoom', 'data-key': pt.label || '' }, cam);
     if (pt.label) tagger(p[0], p[1] + r + 16, pt.label + (pt.value != null ? ' ' + h.nf(pt.value, S.dec || 0) : ''), { fs: 13, attr: { 'data-at': 2000 + j * 120, 'data-fx': 'fade' } }) });
   if (S.points && S.points.length && S.pointsLabel) leg.push({ k: 'dot', c: '#F0C27A', t: S.pointsLabel });
-  (S.rings || []).forEach(function (rg, j) { var p = proj(rg.at), r = rg.r || 34; E('circle', { cx: p[0], cy: p[1], r: r, fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': '4 5', 'data-at': 1800, 'data-fx': 'zoom' }, cam);
+  (S.rings || []).forEach(function (rg, j) { var p = proj(rg.at), r = rg.r || 34, gr = E('g', { 'data-at': 1800, 'data-fx': 'zoom', 'data-k': 'ring' }, cam);   /* 12판 : 흰 점선 고리는 밝은 땅 위에서 안 보임 → 흰 테두리 + 진한 초록 점선 + 옅은 안쪽 칠. 진하게 칠한 나라 위(rg.on 또는 paint 안)는 흰 점선 그대로 */
+    var onDark = rg.on === 'dark' || (rg.on !== 'light' && (S.paint || []).some(function (pt) { var f = byName(L, pt.c), t = TONE[pt.tone] || TONE.red; return f && /^(red|green|teal)$/.test(pt.tone || 'red') && d3.geoContains(f, rg.at) }));
+    if (onDark) E('circle', { cx: p[0], cy: p[1], r: r, fill: 'rgba(255,255,255,.12)', stroke: '#fff', 'stroke-width': 2.4, 'stroke-dasharray': '5 4' }, gr);
+    else { E('circle', { cx: p[0], cy: p[1], r: r, fill: 'rgba(0,81,54,.14)', stroke: '#fff', 'stroke-width': 6 }, gr); E('circle', { cx: p[0], cy: p[1], r: r, fill: 'none', stroke: '#005136', 'stroke-width': 2.6, 'stroke-dasharray': '6 4' }, gr) }
     if (rg.text) { var dx = rg.dx != null ? rg.dx : 120, dy = rg.dy != null ? rg.dy : -56, a = Math.atan2(dy, dx);
-      E('line', { x1: p[0] + Math.cos(a) * (r + 2), y1: p[1] + Math.sin(a) * (r + 2), x2: p[0] + dx - Math.sign(dx) * 30, y2: p[1] + dy + 10, stroke: '#fff', 'stroke-width': 1.5, 'data-at': 2000, 'data-fx': 'fade' }, cam);
+      E('line', { x1: p[0] + Math.cos(a) * (r + 2), y1: p[1] + Math.sin(a) * (r + 2), x2: p[0] + dx - Math.sign(dx) * 30, y2: p[1] + dy + 10, stroke: '#005136', 'stroke-width': 1.6, 'data-at': 2000, 'data-fx': 'fade' }, cam);
       tagger(p[0] + dx, p[1] + dy, rg.text, { fs: 18, bg: '#fff', attr: { 'data-at': 2000, 'data-fx': 'slide', 'data-dy': 6 } }) }
     if (rg.legend) leg.push({ k: 'ring', t: rg.legend }) });
   var tags = S.tags || (S.paint || []).map(function (pt) { return { c: pt.c, size: 'l' } });

@@ -104,11 +104,13 @@ function table(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols
   cols.forEach(function (c) { tot += c.w || 1 }); cols.forEach(function (c) { xs.push(xs[xs.length - 1] + w * (c.w || 1) / tot) });
   var g0 = grp(svg, t0, null, 'fade'), k0 = K(g0); k0.rect(x, y + hh - 6, w, H - hh + 6, 'card'); k0.rect(x, y, w, hh, 'gdk');
   cols.forEach(function (c, i) { k0.text((xs[i] + xs[i + 1]) / 2, y + hh / 2 + 5, c.t, 16, 700, 'white', 'middle') });
-  var rh = Math.min((H - hh) / Math.max(1, n), b.maxh || 200);
+  var rh = Math.min((H - hh) / Math.max(1, n), b.maxh || 200), SP = {};   /* 12판 : 첫 열 셀 병합 — 분류가 있는 줄 아래 빈 칸이 이어지면 한 칸으로(b.merge:false 로 끔) */
+  if (b.merge !== false && cols.length > 2 && rows.some(function (q) { return q[0] === '' })) { var st0 = -1; rows.forEach(function (q, r) { var c0 = q[0], e = c0 === '' || c0 == null || (typeof c0 === 'object' && !c0.t); if (!e) { st0 = r; SP[r] = 1 } else if (st0 >= 0) { SP[st0]++; SP[r] = 0 } }) }
   rows.forEach(function (row, r) { var g = grp(svg, t0 + 250 + r * 200, String(row[0] && row[0].t || row[0])), k = K(g), yy = y + hh + r * rh;
     if ((b.hot || []).indexOf(r) >= 0) k.rect(x, yy, w, rh, 'yel', 0); else if ((b.hi || []).indexOf(r) >= 0) k.rect(x, yy, w, rh, 'g18', 0);
-    E('line', { x1: x, x2: x + w, y1: yy + rh, y2: yy + rh, stroke: col('line'), 'stroke-width': 1.5 }, g);
-    row.forEach(function (cell, i) { var d = typeof cell === 'object' && cell ? cell : { t: cell }, fs = d.fs || (i === 0 && rh >= 84 ? 20 : 18), wt = i === 0 || d.b ? 700 : 400;
+    var mg = SP[r] != null, lx = mg && r + 1 < n && SP[r + 1] === 0 ? xs[1] : x; E('line', { x1: lx, x2: x + w, y1: yy + rh, y2: yy + rh, stroke: col('line'), 'stroke-width': 1.5 }, g);
+    if (mg) E('line', { x1: xs[1], x2: xs[1], y1: yy, y2: yy + rh, stroke: col('line'), 'stroke-width': 1.5 }, g);
+    row.forEach(function (cell, i) { if (i === 0 && mg) { if (!SP[r]) return; var d0 = typeof cell === 'object' && cell ? cell : { t: cell }; k.stack(xs[0], yy, xs[1] - xs[0], rh * SP[r], [[String(d0.t), d0.fs || 18, 700, 'ink']], { pad: 14, align: 'start', gap: 2, fill: true }); return } var d = typeof cell === 'object' && cell ? cell : { t: cell }, fs = d.fs || (i === 0 && rh >= 84 ? 20 : 18), wt = i === 0 || d.b ? 700 : 400;
       var fill = { strong: 'gdk', mute: 'mute', warn: 'warn' }[d.tone] || 'ink', items = [[String(d.t), fs, d.tone === 'strong' ? 700 : wt, fill]]; if (d.s) items.push([d.s, 16, 400, 'mute']);
       k.stack(xs[i], yy, xs[i + 1] - xs[i], rh, items, { pad: 14, align: (cols[i] || {}).align === 'c' ? 'middle' : 'start', gap: 2, fill: (cols[i] || {}).align !== 'c' }) }) }) }
 
@@ -228,7 +230,7 @@ function nodes(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols
   var N = {}, gE = grp(svg, t0 + 200 + (b.nodes || []).length * 220, null, 'fade');
   (b.nodes || []).forEach(function (n, i) { var g = grp(svg, t0 + 150 + i * 220, n.t), k = K(g), cs = n.cs || 1, rs = n.rs || 1, nx = x0 + n.c * (cw + gx), nw = cw * cs + gx * (cs - 1), ny = rowy[n.r], nhh = rowy[n.r + rs - 1] + nh - ny, ts = tone(n.tone), st = n.tone === 'strong';
     var nr = k.rect(nx, ny, nw, nhh, ts[0]); if (lanes && (!n.tone || n.tone === 'soft' || n.tone === 'ghost')) { var sf = n.tone === 'soft'; nr.setAttribute('fill', '#FFFFFF'); nr.setAttribute('stroke', sf ? C.g65 : '#BFD6CB'); nr.setAttribute('stroke-width', sf ? 2 : 1.5) } /* 10판 : 줄 바탕(well, card)과 비슷한 옅은 칸 금지 — 줄 안 칸은 흰 칸, 강조(soft)는 진한 테두리 */ var items = [[n.t, b.fs || (nw >= 190 && nhh >= 84 ? 20 : 18), 700, ts[1]]]; if (n.fig) items.unshift([n.fig, 26, 800, st ? 'white' : n.tone === 'warn' ? 'warn' : n.tone === 'ghost' ? 'ink' : 'gdk']); /* 11판 : 큰 숫자 색 = 칸 색 계열(갈색 칸 안 초록 숫자 금지) */ if (n.s) items.push([n.s, 16, 400, ts[2]]);
-    var icx = 0; if (n.icon) { var isz = n.isz || (nhh >= 70 ? 34 : 26), lgo = /^logo:/.test(n.icon); if (st && lgo) E('rect', { x: nx + 6, y: ny + (nhh - isz) / 2 - 6, width: isz + 12, height: isz + 12, rx: 8, fill: '#FFFFFF', 'data-k': 'logo-plate' }, g); /* 11판 : 진한 칸 위 로고는 흰 받침(검은 로고가 안 보임) */ iconSvg(g, n.icon, nx + 12, ny + (nhh - isz) / 2, isz, st ? 'gon' : n.tone === 'warn' ? 'warn' : 'g'); icx = isz + 10 + (st && lgo ? 4 : 0) }
+    var icx = 0; if (n.icon) { var isz = n.isz || (nhh >= 70 ? 34 : 26), lgo = /^logo:/.test(n.icon); if (st && lgo) E('rect', { x: nx + 6, y: ny + (nhh - isz) / 2 - 6, width: isz + 12, height: isz + 12, rx: 8, fill: '#FFFFFF', 'data-k': 'logo-plate' }, g); /* 11판 : 진한 칸 위 로고는 흰 받침(검은 로고가 안 보임) */ var only = !n.t && !n.fig && !n.s; iconSvg(g, n.icon, only ? nx + (nw - isz) / 2 : nx + 12, ny + (nhh - isz) / 2, isz, st ? 'gon' : n.tone === 'warn' ? 'warn' : 'g'); icx = only ? 0 : isz + 10 + (st && lgo ? 4 : 0) }   /* 12판 : 아이콘만 있는 칸은 아이콘을 가운데 */
     k.stack(nx + icx, ny, nw - icx, nhh, items, { pad: 12, gap: 4 }); if (n.badge) k.chip(nx + 10, ny - 12, n.badge, 'warn', 'white', 13, 22);
     N[n.id] = [nx, ny, nw, nhh, n.c, n.r, n.tone || ''] });
   function port(id, p, o) { var q = N[id]; o = o || 0; return { r: [q[0] + q[2], q[1] + q[3] / 2 + o], l: [q[0], q[1] + q[3] / 2 + o], t: [q[0] + q[2] / 2 + o, q[1]], b: [q[0] + q[2] / 2 + o, q[1] + q[3]] }[p] }
@@ -311,7 +313,7 @@ function iconSvg(g, name, x, y, size, color) { name = String(name || '');
   if (name.indexOf('flag:') === 0) { flagSvg(g, name.slice(5), x, y, size); return }
   if (name.indexOf('tf:') === 0) { var src = (ECOM.TF || {})[name.slice(3)]; if (!src) return; E('image', { href: src, x: x, y: y, width: size + 2, height: size + 2, 'data-k': 'emoji' }, g); usedTF = true; return }
   var body = (ECOM.ICONS || {})[name]; if (!body) return;
-  var w = E('g', { transform: 'translate(' + x + ',' + y + ') scale(' + (size / 24).toFixed(3) + ')', fill: 'none', stroke: col(color || 'g'), 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': 'icon' }, g); w.innerHTML = body }
+  var w = E('g', { transform: 'translate(' + x + ',' + y + ') scale(' + (size / 24).toFixed(3) + ')', fill: 'none', stroke: col(color || 'g'), 'stroke-width': size > 26 ? +(2.1 * 24 / size).toFixed(3) : 2,   /* 12판 : 큰 아이콘도 보이는 선 굵기 2px 안팎(크기 따라 굵어지지 않게) */ 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': 'icon' }, g); w.innerHTML = body }
 
 /* tiles : 벤토 타일 — grid[열, 줄] · items[{c, r, cs, rs, icon, ic, k, fig, big, t, fs, s, tone, bars[[이름, 값, 강조]], bottom}] · arrows[[a, b]] · gap */
 function tiles(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols = b.grid[0], rows = b.grid[1], gap = b.gap == null ? 16 : b.gap, cw = (w - gap * (cols - 1)) / cols, rh = (H - gap * (rows - 1)) / rows, G = {};
@@ -713,7 +715,7 @@ function versus(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], A =
   [[ax, TA], [bx, TB]].forEach(function (S) { E('rect', { x: S[0], y: y, width: sw, height: H2, rx: 10, fill: S[1].fl, stroke: S[1].sk, 'stroke-width': 1.5 }, g0) });
   [[A, ax, TA.hd, 0, TA], [B, bx, TB.hd, 1, TB]].forEach(function (S) { var j = S[3], g = grp(svg, t0 + 200 + j * 250, S[0].name, j ? 'right' : 'left'), k = K(g), sx = S[1], ic = S[0].icon, tx = sx + 22;
     E('rect', { x: sx, y: y, width: sw, height: hd, rx: 10, fill: col(S[2]) }, g); E('rect', { x: sx, y: y + hd - 10, width: sw, height: 10, fill: col(S[2]) }, g);
-    if (ic) { E('rect', { x: sx + 18, y: y + (hd - 52) / 2, width: 52, height: 52, rx: 10, fill: '#FFFFFF' }, g); iconSvg(g, ic, sx + 24, y + (hd - 40) / 2, 40, S[4].ac); tx = sx + 86 }
+    if (ic) { E('rect', { x: sx + 18, y: y + (hd - 52) / 2, width: 52, height: 52, rx: 10, fill: '#FFFFFF' }, g); var lg2 = /^(logo|flag|tf):/.test(ic), isz2 = lg2 ? 40 : 34; iconSvg(g, ic, sx + 18 + (52 - isz2) / 2, y + (hd - isz2) / 2, isz2, S[4].ac); tx = sx + 86 }   /* 12판 : 라인 아이콘은 받침 52 가운데에 34(선이 두꺼워 보이지 않게), 로고는 40 그대로 */
     var nmL = h.wrap(S[0].name || '', 24, sw - (tx - sx) - 24, true), ny = y + hd / 2 + (S[0].s ? -4 : 9) - (nmL.length - 1) * 14;
     nmL.forEach(function (l, li) { k.text(tx, ny + li * 28, l, 24, 800, 'white') }); if (S[0].s) k.text(tx, ny + (nmL.length - 1) * 28 + 26, S[0].s, 16, 400, S[4].sb);
     if (S[0].fig != null) { k.text(sx + sw - 22, y + hd / 2 + 6, String(S[0].fig), 30, 800, 'white', 'end'); if (S[0].k) k.text(sx + sw - 22, y + hd / 2 + 28, S[0].k, 13, 600, S[4].sb, 'end') } });
@@ -794,14 +796,15 @@ var CTX = null;
 ECOM.parts.blocks = function (bd, s, ctx) { CTX = ctx;
   var HH = ctx.bento ? 470 : 512, svg = ctx.svg(HH), Z = zones(s.layout, 1168, HH, s.gap), bl = s.blocks || []; SK = SKINS[s.skin || (ctx.deck && ctx.deck.meta && ctx.deck.meta.skin) || (ctx.bento ? 'bentoG' : '')] || null; RXD = ctx.bento ? 18 : 6; usedTF = false; GRAIN = SK && SK.grain ? grainDefs(svg) : null;
   FLAT = !!(ctx.deck && ctx.deck.meta && ctx.deck.meta.flatArrows);
-  bl.forEach(function (b, i) { var f = BLOCKS[b.type], z = Z[Math.min(i, Z.length - 1)];
+  var AZ = {}; bl.forEach(function (b, i) { var f = BLOCKS[b.type], z = Z[Math.min(i, Z.length - 1)], zk = z.join(',');   /* 12판 : 영역 판 위에 겹쳐 그리는 블록(area 없음)도 그 판의 안쪽 여백을 지킴(판 테두리에 붙지 않게) */
+    if (!b.area && AZ[zk] && !b.bleed) z = AZ[zk];
     if (b.area) { var ar = typeof b.area === 'string' ? { t: b.area } : b.area, ga = grp(svg, 120 + i * 900, null, 'fade'), ka = K(ga), th = 0;   /* area: "제목" 또는 {t, s, tone:'strong', fill:'tint'} = 영역 판 */
       E('rect', { 'data-keep': 1, 'data-k': 'area', x: z[0], y: z[1], width: z[2], height: z[3], rx: 12, fill: ar.fill === 'tint' ? '#F6FAF8' : '#FFFFFF', stroke: ar.tone === 'strong' ? C.g65 : ar.tone === 'warn' ? '#D9A994' : '#C9DCD3', 'stroke-width': 1.5 }, ga);   /* 11판 : tone:'warn' = 손실, 위험 쪽 영역(갈색 칩, 테두리) */
       var ix0 = 0; if (ar.icon) { iconSvg(ga, ar.icon, z[0] + 16, z[1] + 16, 26, ar.tone === 'warn' ? 'warn' : 'g'); ix0 = 34; th = 40 }   /* area.icon = 제목 칩 왼쪽 로고, 국기, 라인 아이콘 */
       var xx = z[0] + 16 + ix0; if (ar.t) { xx += ka.chip(xx, z[1] + 14, ar.t, ar.tone === 'strong' ? 'gdk' : ar.tone === 'warn' ? 'warn' : 'g18', ar.tone === 'strong' || ar.tone === 'warn' ? 'white' : 'gdk', 16, 30) + 12; th = 40 }
       (ar.icons || []).forEach(function (ic) { iconSvg(ga, ic, xx, z[1] + 16, 26, 'g'); xx += 32; th = 40 }); if (ar.icons && ar.icons.length) xx += 6;   /* area.icons = 제목 칩 오른쪽 로고 줄 */
       if (ar.s) { ka.text(xx, z[1] + 35, ar.s, 14, 400, 'sub'); th = 40 }
-      z = [z[0] + 14, z[1] + 12 + th, z[2] - 28, z[3] - 24 - th] }
+      z = [z[0] + 14, z[1] + 12 + th, z[2] - 28, z[3] - 24 - th]; AZ[zk] = z }
     if (!f) { T(svg, z[0] + 12, z[1] + 28, '모르는 블록 : ' + b.type, { 'font-size': 16, fill: C.warn }); return }
     f(svg, z, b, 200 + i * 900) });
   SK = null; RXD = 6; GRAIN = null;

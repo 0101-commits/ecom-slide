@@ -128,3 +128,10 @@
 - `cards`(`dir:'col'`): 카드 높이를 글 양에 맞춰 나눔(위아래 여백이 칸마다 같음), `even:true` 면 같은 높이.
 - `fullmap`: `impl{at:[x,y], w, items[문자열 | {t, s}], t}` = 지도 위 Implication 칸(표준 모양).
 - 줄바꿈(모든 상자 글): 뜻 단위로 끊는 자리를 고름(`rules/write.md` 53). `meta.greedyWrap:true` 면 끔.
+
+### 12판 보탬(CW49 판 5 지적)
+- 영역 판(`area`) 위에 겹쳐 그리는 area 없는 블록은 그 판의 안쪽 여백(좌우 14, 위 제목 줄 포함 52, 아래 12)을 지킴. 판 밖까지 그리려면 `bleed:true`.
+- `table`: 첫 열이 빈 칸('')인 줄은 위 분류 칸과 병합(세로 가운데, 첫 열 오른쪽 세로줄), `merge:false` 면 끔.
+- `nodes`: `t`, `fig`, `s` 없이 `icon` 만 있는 칸은 아이콘을 가운데.
+- 라인 아이콘 선 굵기: 26px 넘으면 보이는 굵기 2.1px 로 고정. `versus` 머리 라인 아이콘 34px(로고, 국기는 40px).
+- `fullmap` `rings[]`: 밝은 땅 위 = 진한 초록 점선 + 흰 테두리 + 옅은 칠, 진한 paint(red, green, teal) 안 = 흰 점선. `on:'dark'|'light'` 로 정함.

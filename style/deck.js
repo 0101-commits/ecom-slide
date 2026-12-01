@@ -676,6 +676,16 @@ function runCheck() {
       el.querySelectorAll('.bd rect[data-k="impl"]').forEach(function (e) { var r = e.getBoundingClientRect(); if (r.width < 500) return; var mxR = 0; (e.ownerSVGElement || el).querySelectorAll('text').forEach(function (t) { var q = t.getBoundingClientRect(); if (q.top >= r.top - 1 && q.bottom <= r.bottom + 2 && q.left >= r.left - 1 && q.right <= r.right + 2) mxR = Math.max(mxR, q.right) }); var fill = (mxR - r.left) / r.width; if (fill < .62) push2(em, '넓은 Implication 상자 글이 왼쪽 ' + Math.round(fill * 100) + '%만') });
       function push2(a, v) { if (a.indexOf(v) < 0) a.push(v) }
       if (mix.length) rec.toneMix = mix.slice(0, 6); if (lg.length) rec.logoLow = lg.slice(0, 6); if (bb.length) rec.badBreak = bb.slice(0, 8); if (em.length) rec.emptyBox = em.slice(0, 3) })();
+    /* 12판 : 판(area) 테두리에 붙거나 넘은 칸, 칩, 그림, 글 — 안쪽 여백 10px 미만이면 고칠 것 */
+    (function () { var et = [], kk = el.getBoundingClientRect().width / 1280 || 1, TH = 10 * kk;
+      el.querySelectorAll('.bd rect[data-k="area"]').forEach(function (a) { var A = a.getBoundingClientRect(), sv = a.ownerSVGElement, ga = a.parentNode; if (!sv || A.width < 60 || !visible(a)) return;
+        sv.querySelectorAll('text,rect,path,polygon,image,circle,ellipse').forEach(function (o) { if (o === a || ga.contains(o) || !visible(o) || o.closest('defs,marker,clipPath,mask,pattern')) return;
+          var tg = o.tagName.toLowerCase(); if (tg !== 'text' && tg !== 'image') { var cs = getComputedStyle(o); if (cs.fill === 'none' || +cs.fillOpacity < .2 || +cs.opacity < .2) return }
+          var r = o.getBoundingClientRect(); if (r.width < 3 || r.height < 3 || (r.width > A.width * .9 && r.height > A.height * .5)) return;
+          var ix = Math.max(0, Math.min(r.right, A.right) - Math.max(r.left, A.left)), iy = Math.max(0, Math.min(r.bottom, A.bottom) - Math.max(r.top, A.top)); if (ix * iy < r.width * r.height * .5) return;
+          var gp = Math.min(r.left - A.left, A.right - r.right, A.bottom - r.bottom, r.top - A.top); if (gp >= TH) return;
+          var kn = o.closest('[data-key]'), nm = (tg === 'text' ? o.textContent.trim().slice(0, 10) : '') || (kn ? kn.getAttribute('data-key').slice(0, 10) : '') || tg; if (et.indexOf(nm) < 0) et.push('「' + nm + '」 ' + Math.round(gp / kk) + 'px') }) });
+      if (et.length) rec.edgeTight = et.filter(function (v, i, A2) { return A2.indexOf(v) === i }).slice(0, 4) })();
     /* 6판 연결선 점검 5항목 : 대각 · 곡선 연결선 · 칸을 지나는 연결선 · 화살 꼭지 색 · 글을 지나는 연결선 · 연결선 굵기(1.5 · 3 밖). 두 끝이 서로 다른 칸 가장자리에 닿는 선만 연결선으로 봄 */
     (function () { if (/map|body|anatomy|iso|plan|build/.test((x.s.kind || '') + ' ' + (x.s.layout || '')) || /"(plan|iso|body|map|shot)"/.test(JSON.stringify(x.s.blocks || []))) return;
       function col(c) { return (c || '').replace(/\s/g, '') } function hasPaint(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return false; var v = m[1].split(','); return !(v.length > 3 && +v[3] < .2) }
