@@ -1,4 +1,4 @@
-/* fundloop — 평면 순환 관계도 : 회사 칸을 닫힌 고리로 놓고 직각 연결선마다 번호, 이름, 금액을 닮. 점선 = 보도, MOU 단계. 칸 안 작은 비교 막대
+/* fundloop(13판 정식 부품, CW49 판 6 44장 파생 부품에서 올림 12.01) — 평면 순환 관계도 : 회사 칸을 닫힌 고리로 놓고 직각 연결선마다 번호, 이름, 금액을 닮. 점선 = 보도, MOU 단계. 칸 안 작은 비교 막대
    nodes[{id,x,y,w,h,tone:'strong|soft|warn',align:'c|l',title,sub,sub2,bars:{cap,max,items:[{label,v,text,tone}]},foot}] (본문 1168×512 좌표)
    edges[{from,to,kind:'money|dash',t(ms),pts:[[x,y]…](가로, 세로 마디만),n,text,tag,sub,lx,ly(이름 첫 줄 글자 바닥),anchor:'middle|start|end'}]
    center{x,y,title,sub[]} · legend{x,y,items:[{kind,text}]} · tips */

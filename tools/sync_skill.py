@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIB_FILES = ["style/deck.css", "style/deck.js", "style/SCHEMA3.md", "style/SCHEMA3_charts.md", "style/SCHEMA3_diagrams.md",
              "style/v2/deck.css", "style/v2/deck.js", "style/v2/SCHEMA.md", "style/v2/SCHEMA2.md",
              "rules/1_story.md", "rules/2_head.md", "rules/3_design.md", "rules/4_body.md", "rules/5_screen.md", "rules/6_check.md", "rules/changelog.md", "rules/map13.md", "rules/tone.json", "rules/mockup_map.md", "style/SCHEMA4.md", "style/SCHEMA6_blocks.md", "terms/glossary.json",
-             "library/dict13/samples.json", "library/dict13/README.md", "library/dict13/parts/x_fundloop.js", "library/mockups/mockups.json", "library/mockups/xtypes.json", "library/packs/packs.json", "library/mockups/index.md", "library/catalog.json", "data/series_ids.json"]
+             "library/dict13/samples.json", "library/dict13/README.md", "library/mockups/mockups.json", "library/mockups/xtypes.json", "library/packs/packs.json", "library/mockups/index.md", "library/catalog.json", "data/series_ids.json"]
 LIB_DIRS = ["style/parts", "style/brand", "style/fonts", "style/geo", "style/vendor", "style/icons", "style/tossface"]
 
 
