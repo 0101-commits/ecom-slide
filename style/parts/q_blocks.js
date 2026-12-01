@@ -83,8 +83,11 @@ function spark(g, x, y, w, hh, vals, tn, labels, rng) { var lo = rng ? rng[0] : 
 
 /* cards : 카드 열 — items[{k, fig, t, s, items[], tone}] · dir:'col' 이면 세로 */
 function cards(svg, z, b, t0) { var x = z[0], y0 = z[1], w = z[2], H0 = z[3], it = b.items || [], n = it.length, gap = 12, vert = b.dir === 'col', cw = vert ? w : (w - gap * (n - 1)) / n, hh = vert ? (H0 - gap * (n - 1)) / n : H0;
-  it.forEach(function (a, i) { var g = grp(svg, t0 + i * 300, a.t), k = K(g), xx = vert ? x : x + i * (cw + gap), y = vert ? y0 + i * (hh + gap) : y0, ts = tone(a.tone), st = a.tone === 'strong';
-    k.rect(xx, y, cw, hh, ts[0]); var items = [];
+  /* 11판 : 세로로 쌓은 카드는 글 양에 맞춰 높이를 나눔 — 같은 높이로 나누면 글 많은 칸은 아래에 붙고 적은 칸은 아래가 빔(위아래 여백을 칸마다 같게) */
+  var HS = null; if (vert && n > 1 && !b.even) { var kk0 = K(E('g', {}, svg)), nd = it.map(function (a) { var its = []; if (a.k) its.push([a.k, 16, 700]); if (a.fig) its.push([a.fig, 26, 800]); its.push([a.t, 20, 700]); if (a.s) its.push([a.s, 18, 400]); (a.items || []).forEach(function (l) { its.push(['- ' + l, 18, 400]) }); return kk0.measure(cw, its, 18, 10) + 36 + (a.icon ? 76 : 0) }), sn = nd.reduce(function (p, q) { return p + q }, 0), room = H0 - gap * (n - 1);
+    HS = nd.map(function (q) { return sn <= room ? q + (room - sn) / n : room * q / sn }) }
+  it.forEach(function (a, i) { var g = grp(svg, t0 + i * 300, a.t), k = K(g), xx = vert ? x : x + i * (cw + gap), y = vert ? (HS ? y0 + HS.slice(0, i).reduce(function (p, q) { return p + q + gap }, 0) : y0 + i * (hh + gap)) : y0, ts = tone(a.tone), st = a.tone === 'strong';
+    if (HS) hh = HS[i]; k.rect(xx, y, cw, hh, ts[0]); var items = [];
     if (a.k) items.push([a.k, 16, 700, st ? 'gon' : 'g']); if (a.fig) items.push([a.fig, 26, 800, st ? 'white' : 'gdk']); items.push([a.t, 20, 700, ts[1]]);
     if (a.s) items.push([a.s, 18, 400, st ? ts[2] : 'sub']); (a.items || []).forEach(function (l) { items.push(['- ' + l, 18, 400, st ? ts[2] : 'sub']) });
     if (a.icon) { var need = 76 + k.measure(cw, items, 18, 10) + 22, oy = hh > need + 40 ? (hh - need) / 2 : 0; iconSvg(g, a.icon, xx + 18, y + 22 + oy, 46, st ? 'gon' : 'g'); k.stack(xx, y + 76 + oy, cw, hh - 76 - oy, items, { pad: 18, align: 'start', valign: 'top', gap: 10 }) }
@@ -224,10 +227,10 @@ function nodes(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols
   (chd || []).forEach(function (nm, c) { var st = nm.charAt(0) === '*'; nm = nm.replace(/^\*/, ''); k0.rect(x0 + c * (cw + gx), y, cw, 30, st ? 'gdk' : 'g18'); k0.text(x0 + c * (cw + gx) + cw / 2, y + 20, nm, 16, 700, st ? 'white' : 'gdk', 'middle') });
   var N = {}, gE = grp(svg, t0 + 200 + (b.nodes || []).length * 220, null, 'fade');
   (b.nodes || []).forEach(function (n, i) { var g = grp(svg, t0 + 150 + i * 220, n.t), k = K(g), cs = n.cs || 1, rs = n.rs || 1, nx = x0 + n.c * (cw + gx), nw = cw * cs + gx * (cs - 1), ny = rowy[n.r], nhh = rowy[n.r + rs - 1] + nh - ny, ts = tone(n.tone), st = n.tone === 'strong';
-    var nr = k.rect(nx, ny, nw, nhh, ts[0]); if (lanes && (!n.tone || n.tone === 'soft' || n.tone === 'ghost')) { var sf = n.tone === 'soft'; nr.setAttribute('fill', '#FFFFFF'); nr.setAttribute('stroke', sf ? C.g65 : '#BFD6CB'); nr.setAttribute('stroke-width', sf ? 2 : 1.5) } /* 10판 : 줄 바탕(well, card)과 비슷한 옅은 칸 금지 — 줄 안 칸은 흰 칸, 강조(soft)는 진한 테두리 */ var items = [[n.t, b.fs || (nw >= 190 && nhh >= 84 ? 20 : 18), 700, ts[1]]]; if (n.fig) items.unshift([n.fig, 26, 800, st ? 'white' : 'gdk']); if (n.s) items.push([n.s, 16, 400, ts[2]]);
-    var icx = 0; if (n.icon) { var isz = n.isz || (nhh >= 70 ? 34 : 26); iconSvg(g, n.icon, nx + 12, ny + (nhh - isz) / 2, isz, st ? 'gon' : n.tone === 'warn' ? 'warn' : 'g'); icx = isz + 10 }
+    var nr = k.rect(nx, ny, nw, nhh, ts[0]); if (lanes && (!n.tone || n.tone === 'soft' || n.tone === 'ghost')) { var sf = n.tone === 'soft'; nr.setAttribute('fill', '#FFFFFF'); nr.setAttribute('stroke', sf ? C.g65 : '#BFD6CB'); nr.setAttribute('stroke-width', sf ? 2 : 1.5) } /* 10판 : 줄 바탕(well, card)과 비슷한 옅은 칸 금지 — 줄 안 칸은 흰 칸, 강조(soft)는 진한 테두리 */ var items = [[n.t, b.fs || (nw >= 190 && nhh >= 84 ? 20 : 18), 700, ts[1]]]; if (n.fig) items.unshift([n.fig, 26, 800, st ? 'white' : n.tone === 'warn' ? 'warn' : n.tone === 'ghost' ? 'ink' : 'gdk']); /* 11판 : 큰 숫자 색 = 칸 색 계열(갈색 칸 안 초록 숫자 금지) */ if (n.s) items.push([n.s, 16, 400, ts[2]]);
+    var icx = 0; if (n.icon) { var isz = n.isz || (nhh >= 70 ? 34 : 26), lgo = /^logo:/.test(n.icon); if (st && lgo) E('rect', { x: nx + 6, y: ny + (nhh - isz) / 2 - 6, width: isz + 12, height: isz + 12, rx: 8, fill: '#FFFFFF', 'data-k': 'logo-plate' }, g); /* 11판 : 진한 칸 위 로고는 흰 받침(검은 로고가 안 보임) */ iconSvg(g, n.icon, nx + 12, ny + (nhh - isz) / 2, isz, st ? 'gon' : n.tone === 'warn' ? 'warn' : 'g'); icx = isz + 10 + (st && lgo ? 4 : 0) }
     k.stack(nx + icx, ny, nw - icx, nhh, items, { pad: 12, gap: 4 }); if (n.badge) k.chip(nx + 10, ny - 12, n.badge, 'warn', 'white', 13, 22);
-    N[n.id] = [nx, ny, nw, nhh, n.c, n.r] });
+    N[n.id] = [nx, ny, nw, nhh, n.c, n.r, n.tone || ''] });
   function port(id, p, o) { var q = N[id]; o = o || 0; return { r: [q[0] + q[2], q[1] + q[3] / 2 + o], l: [q[0], q[1] + q[3] / 2 + o], t: [q[0] + q[2] / 2 + o, q[1]], b: [q[0] + q[2] / 2 + o, q[1] + q[3]] }[p] }
   (b.edges || []).forEach(function (e) { if (!N[e.a] || !N[e.b]) return; var A0 = N[e.a], B0 = N[e.b], pa = e.pa, pb = e.pb;
     if (!pa) { if (B0[4] > A0[4]) { pa = 'r'; pb = 'l' } else if (B0[4] < A0[4]) { pa = 'l'; pb = 'r' } else if (B0[5] > A0[5]) { pa = 'b'; pb = 't' } else { pa = 't'; pb = 'b' } }
@@ -237,8 +240,8 @@ function nodes(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols
     else if (!HZ(pa) && !HZ(pb)) { if (pa !== pb) { if (Math.abs(A[0] - B[0]) < 1) pts = [A, B]; else { var my = A[1] + (B[1] - A[1]) * (e.m == null ? .5 : e.m); pts = [A, [A[0], my], [B[0], my], B] } }
       else { var off2 = (e.off || 22) * (pa === 'b' ? 1 : -1), cy = (pa === 'b' ? Math.max : Math.min)(A[1], B[1]) + off2; pts = [A, [A[0], cy], [B[0], cy], B] } }
     else if (HZ(pa)) pts = [A, [B[0], A[1]], B]; else pts = [A, [A[0], B[1]], B];
-    var sty = e.style || 'solid', tn = { solid: 'g65', main: 'gdk', dash: 'axis', warn: 'warn' }[sty] || 'g65', lbg = e.lbg || (lanes && A0[5] === B0[5] ? (A0[5] % 2 === 0 ? 'well' : 'card') : 'white');
-    link(gE, pts, tn, { arrow: true, dash: (sty === 'dash' || sty === 'warn') && e.dashed !== false }); if (e.lab) linkLab(gE, pts, e.lab, tn, lbg, e.lp) }) }
+    var autoW = !e.style && (A0[6] === 'warn' || B0[6] === 'warn'), sty = e.style || (autoW ? 'warn' : 'solid'), tn = { solid: 'g65', main: 'gdk', dash: 'axis', warn: 'warn' }[sty] || 'g65', lbg = e.lbg || (lanes && A0[5] === B0[5] ? (A0[5] % 2 === 0 ? 'well' : 'card') : 'white');
+    link(gE, pts, tn, { arrow: true, dash: (sty === 'dash' || (sty === 'warn' && !autoW)) && e.dashed !== false }); /* 11판 : 손실, 끊김으로 가는 갈래 = 갈색 실선 그라데이션 */ if (e.lab) linkLab(gE, pts, e.lab, tn, lbg, e.lp) }) }
 
 /* line : 선 차트 — x[] · y{min, max, step, unit} · series[{name, v[], tone, dash, show[], ldy, vdy}] · bands[{a, b, t}] · ref{v, t} · notes[{i, v, t, dx, dy}] · xstep · rpad */
 function line(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], xl = b.x || [], n = xl.length, Y = b.y, px0 = x + 52, px1 = x + w - (b.rpad || 120), py0 = y + 32, py1 = y + H - 34;
@@ -344,7 +347,7 @@ function shot(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], dw = 
 /* list : 번호 목록 — items[{n, t, s, fig, hot, tone}] (그림 위 번호와 짝) */
 function pin(g, cx, cy, n, tn) { E('circle', { cx: cx, cy: cy, r: 11, fill: col(tn || 'gdk'), stroke: '#FFFFFF', 'stroke-width': 3 }, g); T(g, cx, cy + 4.5, String(n), { 'font-size': 13, 'font-weight': 700, fill: '#FFFFFF', 'text-anchor': 'middle' }) }
 function list(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], it = b.items || [], n = it.length, gap = 8, ch = (H - gap * (n - 1)) / Math.max(1, n);
-  it.forEach(function (q, i) { var g = grp(svg, t0 + i * 260, q.t), k = K(g), yy = y + i * (ch + gap), px = 16; k.rect(x, yy, w, ch, q.hot ? 'g18' : 'card');
+  it.forEach(function (q, i) { var g = grp(svg, t0 + i * 260, q.t), k = K(g), yy = y + i * (ch + gap), px = 16; k.rect(x, yy, w, ch, q.hot ? 'g18' : q.tone === 'warn' ? 'warn08' : 'card'); /* 11판 : 갈색 번호 항목은 갈색 칸(초록 칸 위 갈색 번호 금지) */
     if (q.n != null) { pin(g, x + 24, yy + ch / 2, q.n, q.tone); px = 46 }
     k.stack(x + px - 12, yy, w - px + 12, ch, [[q.fig, 20, 800, 'gdk'], [q.t, 18, 700, 'ink'], [q.s, 16, 400, 'sub']], { pad: 12, align: 'start', gap: 3 }) }) }
 
@@ -704,32 +707,48 @@ function versus(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], A =
   /* 9판: 왼쪽 판 | 가운데 잣대 열 | 오른쪽 판 — 두 판은 테두리로 영역을 나누고, 머리는 진한 띠(로고 + 이름), 잣대 이름은 가운데 흰 칩, 숫자는 가운데에서 바깥으로 막대 */
   var cc = b.mid || 196, sw = (w - cc) / 2, hd = b.hd || 92, ax = x, bx = x + sw + cc, cx = x + w / 2, ry0 = y + hd + 14, rh = (H2 - hd - 14) / Math.max(1, rows.length);
   var g0 = grp(svg, t0, 'versus', 'fade'), k0 = K(g0);
-  [[ax, A, '#F2F8F5', '#BFD6CB', 'gdk'], [bx, B, '#F4F6F5', '#CBD3CF', 'ink']].forEach(function (S) { E('rect', { x: S[0], y: y, width: sw, height: H2, rx: 10, fill: S[2], stroke: S[3], 'stroke-width': 1.5 }, g0) });
-  [[A, ax, 'gdk', 0], [B, bx, '#3E4743', 1]].forEach(function (S) { var j = S[3], g = grp(svg, t0 + 200 + j * 250, S[0].name, j ? 'right' : 'left'), k = K(g), sx = S[1], ic = S[0].icon, tx = sx + 22;
+  /* 11판 : 편마다 색 계열 하나(머리 띠, 아이콘, 강조 글, 막대) — 회색 판 안 초록 강조 금지. green(기본 a) · gray(기본 b) · warn(손실, 위험 쪽) */
+  var VT = { green: { hd: C.dark, fl: '#F2F8F5', sk: '#BFD6CB', ac: C.dark, lo: 'g40', sb: 'gon', ln: '#D5E3DC' }, gray: { hd: '#3E4743', fl: '#F4F6F5', sk: '#CBD3CF', ac: '#3E4743', lo: '#B8C2BD', sb: '#D9DEDB', ln: '#DCE1DE' }, warn: { hd: C.warn, fl: C.warnsoft, sk: '#E7C4B5', ac: C.warn, lo: 'warn40', sb: '#F8E3DA', ln: '#EBD3C9' } },
+    TA = VT[A.tone] || VT.green, TB = VT[B.tone] || VT.gray;
+  [[ax, TA], [bx, TB]].forEach(function (S) { E('rect', { x: S[0], y: y, width: sw, height: H2, rx: 10, fill: S[1].fl, stroke: S[1].sk, 'stroke-width': 1.5 }, g0) });
+  [[A, ax, TA.hd, 0, TA], [B, bx, TB.hd, 1, TB]].forEach(function (S) { var j = S[3], g = grp(svg, t0 + 200 + j * 250, S[0].name, j ? 'right' : 'left'), k = K(g), sx = S[1], ic = S[0].icon, tx = sx + 22;
     E('rect', { x: sx, y: y, width: sw, height: hd, rx: 10, fill: col(S[2]) }, g); E('rect', { x: sx, y: y + hd - 10, width: sw, height: 10, fill: col(S[2]) }, g);
-    if (ic) { E('rect', { x: sx + 18, y: y + (hd - 52) / 2, width: 52, height: 52, rx: 10, fill: '#FFFFFF' }, g); iconSvg(g, ic, sx + 24, y + (hd - 40) / 2, 40, 'g'); tx = sx + 86 }
+    if (ic) { E('rect', { x: sx + 18, y: y + (hd - 52) / 2, width: 52, height: 52, rx: 10, fill: '#FFFFFF' }, g); iconSvg(g, ic, sx + 24, y + (hd - 40) / 2, 40, S[4].ac); tx = sx + 86 }
     var nmL = h.wrap(S[0].name || '', 24, sw - (tx - sx) - 24, true), ny = y + hd / 2 + (S[0].s ? -4 : 9) - (nmL.length - 1) * 14;
-    nmL.forEach(function (l, li) { k.text(tx, ny + li * 28, l, 24, 800, 'white') }); if (S[0].s) k.text(tx, ny + (nmL.length - 1) * 28 + 26, S[0].s, 16, 400, 'gon');
-    if (S[0].fig != null) { k.text(sx + sw - 22, y + hd / 2 + 6, String(S[0].fig), 30, 800, 'white', 'end'); if (S[0].k) k.text(sx + sw - 22, y + hd / 2 + 28, S[0].k, 13, 600, 'gon', 'end') } });
+    nmL.forEach(function (l, li) { k.text(tx, ny + li * 28, l, 24, 800, 'white') }); if (S[0].s) k.text(tx, ny + (nmL.length - 1) * 28 + 26, S[0].s, 16, 400, S[4].sb);
+    if (S[0].fig != null) { k.text(sx + sw - 22, y + hd / 2 + 6, String(S[0].fig), 30, 800, 'white', 'end'); if (S[0].k) k.text(sx + sw - 22, y + hd / 2 + 28, S[0].k, 13, 600, S[4].sb, 'end') } });
   var gv = grp(svg, t0 + 600, 'vs', 'pop'); E('circle', { cx: cx, cy: y + hd / 2, r: 27, fill: '#FFFFFF', stroke: C.dark, 'stroke-width': 3 }, gv); T(gv, cx, y + hd / 2 + 7, 'VS', { 'font-size': 18, 'font-weight': 800, fill: C.dark, 'text-anchor': 'middle' });
   var bw = sw - 150;
   rows.forEach(function (r, i) { var g = grp(svg, t0 + 800 + i * 220, r.t, 'fade'), k = K(g), yy = ry0 + i * rh, va = +r.a, vb = +r.b, num = r.bar !== false && !isNaN(va) && !isNaN(vb) && r.a !== '' && r.b !== '', mx = Math.max(Math.abs(va), Math.abs(vb)) || 1, hi = r.hi || (num ? (b.lowWin ? (va < vb ? 'a' : 'b') : (va > vb ? 'a' : 'b')) : ''), mid = yy + rh / 2;
-    if (i > 0) { E('line', { x1: ax + 16, x2: ax + sw - 16, y1: yy, y2: yy, stroke: '#D5E3DC', 'stroke-width': 1.2 }, g); E('line', { x1: bx + 16, x2: bx + sw - 16, y1: yy, y2: yy, stroke: '#DCE1DE', 'stroke-width': 1.2 }, g) }
+    if (i > 0) { E('line', { x1: ax + 16, x2: ax + sw - 16, y1: yy, y2: yy, stroke: TA.ln, 'stroke-width': 1.2 }, g); E('line', { x1: bx + 16, x2: bx + sw - 16, y1: yy, y2: yy, stroke: TB.ln, 'stroke-width': 1.2 }, g) }
     var tl = h.wrap(r.t, 16, cc - 28, true), chH = tl.length * 21 + (r.s ? 19 : 0) + 14, chY = mid - chH / 2;
     E('rect', { x: cx - (cc - 16) / 2, y: chY, width: cc - 16, height: chH, rx: 8, fill: '#FFFFFF', stroke: '#BFD6CB', 'stroke-width': 1.5 }, g);
     tl.forEach(function (l, li) { k.text(cx, chY + 22 + li * 21, l, 16, 700, 'ink', 'middle') }); if (r.s) k.text(cx, chY + 22 + tl.length * 21 - 2, r.s, 13, 400, 'sub', 'middle');
-    var ca = hi === 'a' ? 'gdk' : (hi === 'b' ? 'g40' : 'g65'), cb = hi === 'b' ? '#3E4743' : (hi === 'a' ? '#B8C2BD' : '#6B7570');
+    var ca = hi === 'a' ? TA.ac : TA.lo, cb = hi === 'b' ? TB.ac : TB.lo;
     if (num) { var la = Math.max(4, bw * Math.abs(va) / mx), lb = Math.max(4, bw * Math.abs(vb) / mx), bh = Math.min(22, rh * .3), by = mid - bh / 2 - (r.sa || r.sb ? 9 : 0);
       k.rect(ax + sw - 14 - la, by, la, bh, ca, 3); k.rect(bx + 14, by, lb, bh, cb, 3);
-      k.text(ax + sw - 26 - la, by + bh / 2 + 7, r.fa || String(r.a), 20, 800, hi === 'a' ? 'gdk' : 'ink', 'end'); k.text(bx + 26 + lb, by + bh / 2 + 7, r.fb || String(r.b), 20, 800, hi === 'b' ? 'ink' : 'sub');
+      k.text(ax + sw - 26 - la, by + bh / 2 + 7, r.fa || String(r.a), 20, 800, hi === 'a' ? TA.ac : 'ink', 'end'); k.text(bx + 26 + lb, by + bh / 2 + 7, r.fb || String(r.b), 20, 800, hi === 'b' ? TB.ac : 'ink');
       if (r.sa) k.text(ax + sw - 14, by + bh + 22, r.sa, 14, 400, 'sub', 'end'); if (r.sb) k.text(bx + 14, by + bh + 22, r.sb, 14, 400, 'sub') }
-    else { [[r.fa || String(r.a == null ? '' : r.a), r.sa, ax, hi === 'a'], [r.fb || String(r.b == null ? '' : r.b), r.sb, bx, hi === 'b']].forEach(function (Q) { var L = h.wrap(Q[0], 19, sw - 48, true), S2 = Q[1] ? h.wrap(Q[1], 15, sw - 48, false) : [], tot = L.length * 26 + S2.length * 21, yy2 = mid - tot / 2 + 18;
-        L.forEach(function (l) { k.text(Q[2] + sw / 2, yy2, l, 19, 800, Q[3] ? 'gdk' : 'ink', 'middle'); yy2 += 26 }); S2.forEach(function (l) { k.text(Q[2] + sw / 2, yy2 - 2, l, 15, 400, 'sub', 'middle'); yy2 += 21 }) }) } });
+    else { [[r.fa || String(r.a == null ? '' : r.a), r.sa, ax, hi === 'a', TA], [r.fb || String(r.b == null ? '' : r.b), r.sb, bx, hi === 'b', TB]].forEach(function (Q) { var L = h.wrap(Q[0], 19, sw - 48, true), S2 = Q[1] ? h.wrap(Q[1], 15, sw - 48, false) : [], tot = L.length * 26 + S2.length * 21, yy2 = mid - tot / 2 + 18;
+        L.forEach(function (l) { k.text(Q[2] + sw / 2, yy2, l, 19, 800, Q[3] ? Q[4].ac : 'ink', 'middle'); yy2 += 26 }); S2.forEach(function (l) { k.text(Q[2] + sw / 2, yy2 - 2, l, 15, 400, 'sub', 'middle'); yy2 += 21 }) }) } });
   if (b.note) { var gn = grp(svg, t0 + 900 + rows.length * 220, 'note', 'rise'), kn = K(gn); kn.rect(x, y + H - noteH, w, noteH, 'gdk'); kn.text(x + 24, y + H - noteH / 2 + 7, b.note, 18, 700, 'white') } }
 
 /* impl : Implication 상자(10판 표준 = 선 차트 시사점 상자와 같은 모양) — t(기본 'Implication') · items[문자열 | {t, s}] · fit(true 면 글 높이에 맞춰 상자를 줄이고 위아래 가운데)
    연한 초록 칸(g08) + 테두리(g40) + 둥근 진한 칩 제목 + 점 항목. 글이 적어 빈 곳이 크면 글자를 키워 채움(17 → 최대 20) */
 function impl(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], it = b.items || [], g = grp(svg, t0, 'impl', 'fade'), k = K(g), pad = 22, tw = w - pad * 2 - 22;
+  /* 11판 : 넓은 상자(760 넘음)에 짧은 항목 2~3개면 가로로 나눠 놓음 — 왼쪽에만 글이 몰려 오른쪽이 비는 것 막음(cols 로 정할 수 있음) */
+  var nc = b.cols || (w > 760 && it.length >= 2 && it.length <= 3 ? it.length : 1);
+  if (nc > 1) { var gc = 28, cw2 = (w - pad * 2 - gc * (nc - 1)) / nc, tw2 = cw2 - 22, f1 = 19, f2 = 17, l1 = 27, l2 = 24;
+    var C2 = it.map(function (q) { q = typeof q === 'string' ? { t: q } : q; var L = h.wrap(q.t || '', f1, tw2, !!q.s), S2 = q.s ? h.wrap(q.s, f2, tw2, false) : []; return [L, S2, L.length * l1 + S2.length * l2, !!q.s] });
+    var ih = Math.max.apply(null, C2.map(function (q) { return q[2] })), need2 = pad * 2 + 48 + ih + 6, y2 = y; if (b.fit !== false && need2 < H) { y2 = y + (H - need2) / 2; H = need2 }
+    E('rect', { 'data-keep': 1, 'data-k': 'impl', x: x, y: y2, width: w, height: H, rx: 10, fill: C.g08, stroke: C.g40, 'stroke-width': 1.5 }, g);
+    var tt2 = b.t || 'Implication', cw3 = h.textW(tt2, 15, 1) + 32; E('rect', { x: x + pad, y: y2 + pad - 4, width: cw3, height: 32, rx: 16, fill: C.dark }, g); T(g, x + pad + cw3 / 2, y2 + pad + 17, tt2, { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: '#fff' });
+    var yt = y2 + pad + 44 + l1 * .72 + Math.max(0, (H - pad * 2 - 48 - ih) / 2);
+    C2.forEach(function (q, i) { var gi = grp(svg, t0 + 300 + i * 250, null, 'fade'), ki = K(gi), cx0 = x + pad + i * (cw2 + gc), ty = yt;
+      if (i > 0) E('line', { x1: cx0 - gc / 2, x2: cx0 - gc / 2, y1: y2 + pad + 40, y2: y2 + H - pad, stroke: C.g40, 'stroke-width': 1.2 }, gi);
+      E('circle', { cx: cx0 + 6, cy: ty - f1 * .36, r: 4.5, fill: C.main }, gi);
+      q[0].forEach(function (l) { ki.text(cx0 + 22, ty, l, f1, q[3] ? 700 : 500, 'ink'); ty += l1 }); q[1].forEach(function (l) { ki.text(cx0 + 22, ty - 1, l, f2, 400, 'sub'); ty += l2 }) });
+    return }
   function lay(f1) { var f2 = f1 - 2, l1 = Math.round(f1 * 1.42), l2 = Math.round(f2 * 1.42); return it.map(function (q) { q = typeof q === 'string' ? { t: q } : q; var L = h.wrap(q.t || '', f1, tw, !!q.s), S2 = q.s ? h.wrap(q.s, f2, tw, false) : []; return [L, S2, L.length * l1 + S2.length * l2, f1, f2, l1, l2, !!q.s] }) }
   var fs = 17, R = lay(fs), tot = function (r) { return r.reduce(function (a, q) { return a + q[2] }, 0) }, room = H - pad * 2 - 48;
   while (fs < 20 && tot(lay(fs + 1)) + R.length * 22 < room * .78) { fs++; R = lay(fs) }
@@ -777,9 +796,9 @@ ECOM.parts.blocks = function (bd, s, ctx) { CTX = ctx;
   FLAT = !!(ctx.deck && ctx.deck.meta && ctx.deck.meta.flatArrows);
   bl.forEach(function (b, i) { var f = BLOCKS[b.type], z = Z[Math.min(i, Z.length - 1)];
     if (b.area) { var ar = typeof b.area === 'string' ? { t: b.area } : b.area, ga = grp(svg, 120 + i * 900, null, 'fade'), ka = K(ga), th = 0;   /* area: "제목" 또는 {t, s, tone:'strong', fill:'tint'} = 영역 판 */
-      E('rect', { 'data-keep': 1, 'data-k': 'area', x: z[0], y: z[1], width: z[2], height: z[3], rx: 12, fill: ar.fill === 'tint' ? '#F6FAF8' : '#FFFFFF', stroke: ar.tone === 'strong' ? C.g65 : '#C9DCD3', 'stroke-width': 1.5 }, ga);
-      var ix0 = 0; if (ar.icon) { iconSvg(ga, ar.icon, z[0] + 16, z[1] + 16, 26, 'g'); ix0 = 34; th = 40 }   /* area.icon = 제목 칩 왼쪽 로고, 국기, 라인 아이콘 */
-      var xx = z[0] + 16 + ix0; if (ar.t) { xx += ka.chip(xx, z[1] + 14, ar.t, ar.tone === 'strong' ? 'gdk' : 'g18', ar.tone === 'strong' ? 'white' : 'gdk', 16, 30) + 12; th = 40 }
+      E('rect', { 'data-keep': 1, 'data-k': 'area', x: z[0], y: z[1], width: z[2], height: z[3], rx: 12, fill: ar.fill === 'tint' ? '#F6FAF8' : '#FFFFFF', stroke: ar.tone === 'strong' ? C.g65 : ar.tone === 'warn' ? '#D9A994' : '#C9DCD3', 'stroke-width': 1.5 }, ga);   /* 11판 : tone:'warn' = 손실, 위험 쪽 영역(갈색 칩, 테두리) */
+      var ix0 = 0; if (ar.icon) { iconSvg(ga, ar.icon, z[0] + 16, z[1] + 16, 26, ar.tone === 'warn' ? 'warn' : 'g'); ix0 = 34; th = 40 }   /* area.icon = 제목 칩 왼쪽 로고, 국기, 라인 아이콘 */
+      var xx = z[0] + 16 + ix0; if (ar.t) { xx += ka.chip(xx, z[1] + 14, ar.t, ar.tone === 'strong' ? 'gdk' : ar.tone === 'warn' ? 'warn' : 'g18', ar.tone === 'strong' || ar.tone === 'warn' ? 'white' : 'gdk', 16, 30) + 12; th = 40 }
       (ar.icons || []).forEach(function (ic) { iconSvg(ga, ic, xx, z[1] + 16, 26, 'g'); xx += 32; th = 40 }); if (ar.icons && ar.icons.length) xx += 6;   /* area.icons = 제목 칩 오른쪽 로고 줄 */
       if (ar.s) { ka.text(xx, z[1] + 35, ar.s, 14, 400, 'sub'); th = 40 }
       z = [z[0] + 14, z[1] + 12 + th, z[2] - 28, z[3] - 24 - th] }

@@ -69,9 +69,19 @@ function cmpRows(g, o, x, y, W) { var R = o.rows, mx = o.max || 100, u = o.unit 
     T(g, bx + gw + 8, ry + 21, '목표 ' + r.goal + u, { 'font-size': 13, fill: '#D5E3DE' });
     (r.real || []).forEach(function (sg) { var w = bw * Math.min(1, sg[0] / mx); E('rect', { x: xx, y: ry + 32, width: Math.max(2, w), height: 16, fill: sg[2] || '#8FE3C0' }, g); xx += w; tot += sg[0] });
     T(g, xx + 8, ry + 45, r.rl || ('실제 ' + tot + u), { 'font-size': 13, 'font-weight': 700, fill: '#FFFFFF' });
-    if (r.gap) T(g, x + W - 18, ry + 45, r.gap, { 'font-size': 13, 'font-weight': 700, fill: '#F0C27A', 'text-anchor': 'end' }) });
+    if (r.gap) T(g, x + W - 18, ry + 45, r.gap, { 'font-size': 13, 'font-weight': 700, fill: '#FFFFFF', 'text-anchor': 'end' }) }); /* 11판 : 차이 글은 흰색(금색은 외국계 공장 색이라 뜻이 섞임) */
   if (o.legend) { var lx = x + 18, ly = y + 52 + R.length * 74 + 8;
     o.legend.forEach(function (l) { E('rect', { x: lx, y: ly - 10, width: 12, height: 12, rx: 2, fill: l[1] }, g); T(g, lx + 18, ly, l[0], { 'font-size': 13, fill: '#D5E3DE' }); lx += 30 + h.textW(l[0], 13, 0) }) } }
+/* 11판 : impl{t, items[문자열 | {t, s}], at:[x,y], w} = 지도 위 Implication 칸(덱 Implication 표준 모양 : 연한 초록 칸 + 진한 칩 + 점 항목). 빈 땅, 바다 쪽 */
+function implBox(s, o) { if (!o || !o.items) return null; var C = ECOM.C, at = o.at || [56, 150], x = at[0], y = at[1], W = o.w || 420, pad = 20, tw = W - pad * 2 - 22, L = [];
+  o.items.forEach(function (q) { q = typeof q === 'string' ? { t: q } : q; L.push([h.wrap(q.t || '', 17, tw, !!q.s), q.s ? h.wrap(q.s, 15, tw, false) : [], !!q.s]) });
+  var H = pad * 2 + 44 + L.reduce(function (a, q) { return a + q[0].length * 24 + q[1].length * 21 }, 0) + Math.max(0, L.length - 1) * 12;
+  var g = E('g', { class: 'fm-impl', 'data-at': 2900, 'data-fx': 'fade' }, s);
+  E('rect', { 'data-k': 'impl', x: x, y: y, width: W, height: H, rx: 10, fill: 'rgba(243,249,246,.97)', stroke: C.g40, 'stroke-width': 1.5, style: 'filter:drop-shadow(0 4px 10px rgba(0,40,28,.16))' }, g);
+  var tt = o.t || 'Implication', cw = h.textW(tt, 15, 1) + 32; E('rect', { x: x + pad, y: y + pad - 4, width: cw, height: 30, rx: 15, fill: C.dark }, g); T(g, x + pad + cw / 2, y + pad + 16, tt, { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: '#fff' });
+  var yy = y + pad + 44 + 17; L.forEach(function (q) { E('circle', { cx: x + pad + 6, cy: yy - 6, r: 4.5, fill: C.main }, g);
+    q[0].forEach(function (l) { T(g, x + pad + 22, yy, l, { 'font-size': 17, 'font-weight': q[2] ? 700 : 500, fill: C.ink }); yy += 24 }); q[1].forEach(function (l) { T(g, x + pad + 22, yy - 2, l, { 'font-size': 15, fill: C.sub }); yy += 21 }); yy += 12 });
+  return g }
 function card(s, o, dflt) { if (!o) return null; var at = o.at || dflt, x = at[0], y = at[1], W = o.w || 250, H = o.rows ? 56 + o.rows.length * 74 + (o.legend ? 26 : 0) : o.bar ? 150 : 130;
   var g = E('g', { class: 'fm-card', 'data-at': 2700, 'data-fx': 'slide', 'data-dx': 16 }, s);
   E('rect', { x: x, y: y, width: W, height: H, rx: 10, fill: '#005136', stroke: 'none', style: 'filter:drop-shadow(0 4px 10px rgba(0,40,28,.18))' }, g);
@@ -146,7 +156,7 @@ function zoomLike(s, S, ctx, choro) {
   tags.forEach(function (tg, j) { var p = P(tg.at || tg.c); if (!p) return; p = clamp([p[0] + (tg.dx || 0), p[1] + (tg.dy || 0)], VIS);
     tagger(p[0], p[1], tg.text || tg.c, { fs: tg.size === 'l' ? 20 : (tg.size === 's' ? 14 : 16), bg: tg.light ? '#fff' : '#F4F6F5', attr: { 'data-at': 1900 + j * 140, 'data-fx': 'slide', 'data-dy': 6 } }) });
   if (S.legend !== false) legend(s, leg, 2400, choro ? 470 : 56);   /* choro 는 왼쪽 아래에 값 막대 범례가 있어 그 오른쪽으로 */
-  card(s, S.card, [990, 420]);
+  card(s, S.card, [990, 420]); implBox(s, S.impl);
   var c = proj([(bb[0][0] + bb[1][0]) / 2, (bb[0][1] + bb[1][1]) / 2]);
   ctx.root._hook = function () { if (h.RM()) return 0; cam.style.transformOrigin = (c[0] / 12.8).toFixed(1) + '% ' + (c[1] / 7.2).toFixed(1) + '%';
     /* 한 번에 부드럽게: 지도 전체가 흐림 → 선명 + 살짝 다가감(위쪽이 빈 채 그려지지 않게 처음부터 전체 땅이 있음) */
@@ -173,7 +183,7 @@ function globe(s, S, ctx) {
       a[1].setAttribute('transform', 'translate(' + (p[0] + (a[0].dx || 0) - bx[0] - bx[2] / 2) + ',' + (p[1] - 24 + (a[0].dy || 0) - bx[1] - bx[3] / 2) + ')'); a[1].style.display = vis ? '' : 'none' }) }
   render(B);
   if (S.legend !== false) legend(s, leg, 2400);
-  card(s, S.card, [56, 420]);
+  card(s, S.card, [56, 420]); implBox(s, S.impl);
   ctx.root._hook = function (root) { if (h.RM()) return 0; var t0 = performance.now(), dur = 2800; render(A);
     function step(t) { var k = Math.min(1, (t - t0) / dur); k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; render([A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k]);
       if (k < 1) { root._raf = root._raf || []; root._raf.push(requestAnimationFrame(step)) } }
@@ -202,7 +212,7 @@ function flow(s, S, ctx) {
   Object.keys(GR).forEach(function (gn) { var g = GR[gn]; leg.push({ k: 'box', c: tone(gn)[0], t: (g && g.label) || gn }) });
   if (S.flowLabel !== false) leg.push({ k: 'dash', c: '#D5E3DE', t: S.flowLabel || '흐름(굵기 = 값)' });
   if (S.legend !== false) legend(s, leg, 2400);
-  card(s, S.card, [990, 420]);
+  card(s, S.card, [990, 420]); implBox(s, S.impl);
   var k = proj([ce + 40, 30]) || [900, 320];
   ctx.root._hook = function () { if (h.RM()) return 0; cam.style.transformOrigin = (k[0] / 12.8).toFixed(1) + '% ' + (k[1] / 7.2).toFixed(1) + '%';
     var a = cam.animate([{ transform: 'scale(1.06)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 1200, easing: 'cubic-bezier(.4,0,.2,1)' }); a._fx = 1; return 1200 } }

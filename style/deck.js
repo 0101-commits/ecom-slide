@@ -55,13 +55,41 @@ function wrapBal(s, size, maxW, bold) { var L = wrap0(s, size, maxW, bold), n = 
   var lo = maxW * .45, hi = maxW; for (var i = 0; i < 14; i++) { var mid = (lo + hi) / 2; if (wrap0(s, size, mid, bold).length <= n) hi = mid; else lo = mid }
   var B = wrap0(s, size, hi + .5, bold); return B.length === n ? B : L }
 function wrap(s, size, maxW, bold) { var L = wrap0(s, size, maxW, bold), n = L.length; if (n < 2 || n > 6 || (typeof D !== "undefined" && D && D.meta && D.meta.greedyWrap)) return L;
-  var B = wrapBal(s, size, maxW, bold), Cm = wrapComma(s, size, maxW, bold); return Cm && Cm.length <= n ? Cm : B }
+  return wrapP(s, size, maxW, bold, 'bal') }
 /* 10판 : 표 칸처럼 넓은 칸은 끝까지 채우고(고르게 나누지 않음) 쉼표 뒤를 먼저 끊음 */
-function wrapFill(s, size, maxW, bold) { var L = wrap0(s, size, maxW, bold); if (L.length < 2) return L; var Cm = wrapComma(s, size, maxW, bold); return Cm && Cm.length <= L.length ? Cm : L }
+function wrapFill(s, size, maxW, bold) { var L = wrap0(s, size, maxW, bold); if (L.length < 2) return L; return wrapP(s, size, maxW, bold, 'fill') }
 /* 10판 : 쉼표가 있는 글은 쉼표 뒤에서 끊기(줄 수가 늘지 않을 때만) — 「A100 수출 금지(08), 18나노 / 이하」 같은 끊김 막음 */
 function wrapComma(s, size, maxW, bold) { var P = String(s).split(/(?<=,)\s+/); if (P.length < 2) return null; var L = [], cur = '';
   P.forEach(function (p) { var t = cur ? cur + ' ' + p : p; if (textW(t, size, bold) <= maxW) { cur = t; return } if (cur) L.push(cur); if (textW(p, size, bold) <= maxW) { cur = p; return } var sub = wrapBal(p, size, maxW, bold); L.push.apply(L, sub.slice(0, -1)); cur = sub[sub.length - 1] });
   if (cur) L.push(cur); return L }
+/* 11판 : 뜻 단위 줄바꿈 — 줄 수는 욕심껏 끊은 수 그대로, 끊는 자리마다 값(쉼표 0 < 연결 어미 1 < 주제, 주격 조사 2 < 목적격, 부사격 조사 2.5 < 맨 명사 4 < 「-의」 5 < 영문, 숫자 뒤 명사 6 < 숫자와 단위 9)을 매겨 가장 싼 자리를 고름
+   mode 'bal' = 줄 길이를 고르게(상자 글) · 'fill' = 앞줄을 끝까지 채움(표 칸) */
+var BRK_END1 = /(고|며|면|서|해|돼|라|니|나|지만|는데|도록|려고|려면|어|아|여|워|눠|줘|뤄|써|져|쳐|켜|겨|려|혀|봐|게|듯|던데|므로|으나|이나|요|자)$/,
+  BRK_NOM = /(음|임|함|됨|짐|봄|옴|줌|큼|늚|줆|삶)$/, BRK_TOP = /(은|는|이|가)$/, BRK_OBJ = /(을|를)$/,
+  BRK_ADV = /(에|에서|로|으로|와|과|도|만|까지|부터|보다|처럼|께|에게|한테|마다|조차|밖에|대로)$/,
+  BRK_TAIL = '(을|를|이|가|은|는|의|에|도|와|과|만|로|으로|에서|부터|까지)?([^가-힣].*)?$',
+  BRK_DEP = new RegExp('^(수|것|등|때|중|뒤|전|후|간|점|데|만큼|뿐|탓|채|줄|바|듯|대비|기준|이상|이하|미만|안팎|가량|정도|내외|어치)' + BRK_TAIL),
+  BRK_UNIT = new RegExp('^(배|원|달러|엔|억|조|만|천|백|개|명|년|월|일|분기|%|%p|p|bp|GW|MW|kW|나노|대|곳|건|장|층|번|차|위|주|시간|초|bit|GB|TB|포인트)' + BRK_TAIL);
+function brkPen(w, v) { if (!w || !v) return 0; var l = w.slice(-1);
+  if (/[,;:]$/.test(w)) return 0; if (/[(\[«「]$/.test(w) || /^[)\]»」%]/.test(v)) return 9;
+  if (/[0-9][0-9,.]*(억|조|만|천|백)?$/.test(w) && BRK_UNIT.test(v)) return 9; /* 「5,000억 / 달러」 금액과 단위를 떼지 않음 */
+  var p, han = /[가-힣]/.test(l);
+  if (!han) p = /^[가-힣]/.test(v) ? 6 : 3;
+  else if (BRK_NOM.test(w)) p = .5; else if (/의$/.test(w)) p = 5; else if (BRK_END1.test(w)) p = 1; else if (BRK_TOP.test(w)) p = 2; else if (BRK_OBJ.test(w) || BRK_ADV.test(w)) p = 2.5; else p = /^[가-힣]/.test(v) ? 5 : /^[0-9]/.test(v) ? 6 : 4; /* 「조건 / 1」 처럼 이름과 번호를 떼지 않음 */
+  if (BRK_DEP.test(v)) p += 4; return p }
+function glueKo(t) { return String(t == null ? '' : t).replace(/(\d[\d,.]*(?:억|조|만|천)?) (?=(?:달러|원|엔|배|포인트|%p))/g, '$1 ').replace(/ (등|수|것|때|중|뒤|전|후|만큼|뿐)(?=$|[^가-힣]|[의을를이가은는에도와과만로으])/g, ' $1') }
+function wrapP(s, size, maxW, bold, mode) { var L0 = wrap0(s, size, maxW, bold), n = L0.length; if (n < 2 || n > 6) return L0;
+  var W = String(s).split(' '), m = W.length; if (m > 60) return L0;
+  var wd = [], sp = textW(' ', size, bold); W.forEach(function (x) { wd.push(textW(x, size, bold)) });
+  function segW(i, j) { var t = 0; for (var q = i; q < j; q++) t += wd[q] + (q > i ? sp : 0); return t }
+  var tot = segW(0, m), avg = tot / n, INF = 1e9, best = [], from = [], dep = [0], dd = 0; W.forEach(function (x) { dd += (x.match(/[(\[「]/g) || []).length - (x.match(/[)\]」]/g) || []).length; dep.push(dd) }); /* dep[j] > 0 = 괄호 안 */
+  for (var k = 0; k <= n; k++) { best.push([]); from.push([]); for (var j = 0; j <= m; j++) { best[k].push(INF); from[k].push(-1) } } best[0][0] = 0;
+  for (var k2 = 1; k2 <= n; k2++) for (var j2 = 1; j2 <= m; j2++) for (var i = k2 - 1; i < j2; i++) { if (best[k2 - 1][i] >= INF) continue; var lw = segW(i, j2); if (lw > maxW + .5 && j2 - i > 1) continue;
+      var last = k2 === n && j2 === m, bal = mode === 'fill' ? (last ? 0 : Math.pow((maxW - lw) / maxW, 2) * 14) : Math.pow((lw - avg) / maxW, 2) * 22,
+        c = best[k2 - 1][i] + bal + (j2 < m ? (brkPen(W[j2 - 1], W[j2]) + (dep[j2] > 0 ? 6 : 0)) * 2.2 : 0); /* 「(2025, / 브로드컴 경유)」 괄호 안에서 끊지 않음 */
+      if (mode !== 'fill' && last && n >= 2 && lw < maxW * .22) c += 6; if (mode === 'fill' && last && n >= 2 && j2 - i === 1) c += 18; /* 표 칸 마지막 줄에 「전략」 한 낱말만 남지 않게 */
+      if (c < best[k2][j2]) { best[k2][j2] = c; from[k2][j2] = i } }
+  if (best[n][m] >= INF) return L0; var L = [], jj = m; for (var kk = n; kk > 0; kk--) { var ii = from[kk][jj]; L.unshift(W.slice(ii, jj).join(' ')); jj = ii } return L }
 function niceTicks(lo, hi, n) { n = n || 5; var span = hi - lo; if (span <= 0) { span = Math.abs(hi) || 1; lo -= span / 2; hi += span / 2; span = hi - lo }
   var st = Math.pow(10, Math.floor(Math.log10(span / n))), err = span / n / st; if (err >= 7.5) st *= 10; else if (err >= 3.5) st *= 5; else if (err >= 1.5) st *= 2;
   var a = Math.floor(lo / st) * st, b = Math.ceil(hi / st) * st, out = []; for (var v = a; v <= b + st / 2; v += st) out.push(+v.toFixed(10)); return { lo: a, hi: b, step: st, ticks: out } }
@@ -164,7 +192,7 @@ function play(root, skip) {
 function settle(root) { if (!root.getAnimations) return; root.getAnimations({ subtree: true }).forEach(function (a) { if (a._fx === 1 && a.playState === 'finished') a.cancel() }) }
 function finish(root) { stopPlay(root); root.querySelectorAll('[data-b],[data-at]').forEach(function (e) { e.style.opacity = '' }); if (root._done) root._done(root); emphOn(root) }
 
-ECOM.h = { snapFs: snapFs, snapSw: snapSw, E: E, T: T, H: H, esc: esc, md: md, nf: nf, textW: textW, wrap: wrap, wrapFill: wrapFill, niceTicks: niceTicks, decOf: decOf, lin: lin, lv: lv, at: at, tri: tri, arrow2: arrow2, orthoD: orthoD,
+ECOM.h = { brkPen: brkPen, snapFs: snapFs, snapSw: snapSw, E: E, T: T, H: H, esc: esc, md: md, nf: nf, textW: textW, wrap: wrap, wrapFill: wrapFill, niceTicks: niceTicks, decOf: decOf, lin: lin, lv: lv, at: at, tri: tri, arrow2: arrow2, orthoD: orthoD,
   bracket: bracket, legend: legend, stepD: stepD, lineD: lineD, col: col, num: num, ext: ext, A: A, later: later, dur: dur, RM: RM, cText: cText, EIN: EIN, ESTD: ESTD, EOUT: EOUT, C: C };
 
 /* ───────── 장 만들기 ───────── */
@@ -188,7 +216,7 @@ function footHTML(s) { var f = s.foot || {}, out = [], n = f.notes || [];
 function noteMarks(el, s) { var n = (s.foot && s.foot.notes) || [], k = 0;
   n.forEach(function (x) { if (!x || typeof x !== 'object' || !x.at) return; k++; var lab = k + ')', at = String(x.at), done = false;
     [el.querySelector('.hm'), el.querySelector('.bd')].forEach(function (r) { if (!r || done) return; var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT), tn;
-      while (!done && (tn = w.nextNode())) { var i = tn.nodeValue.indexOf(at), p = tn.parentNode; if (i < 0 || (p.closest && p.closest('[data-count]'))) continue;
+      while (!done && (tn = w.nextNode())) { var i = tn.nodeValue.replace(/ /g, ' ').indexOf(at), p = tn.parentNode; if (i < 0 || (p.closest && p.closest('[data-count]'))) continue;
         var rest = tn.splitText(i + at.length);
         if (p.namespaceURI === NS) { var ts = document.createElementNS(NS, 'tspan'); ts.setAttribute('baseline-shift', 'super'); ts.setAttribute('font-size', Math.max(11.5, (parseFloat(getComputedStyle(p).fontSize) || parseFloat(p.getAttribute('font-size')) || 14) * .62).toFixed(1)); ts.setAttribute('class', 'fnm'); ts.textContent = lab; p.insertBefore(ts, rest) }
         else { var sp = document.createElement('sup'); sp.className = 'fnm'; sp.textContent = lab; p.insertBefore(sp, rest) }
@@ -217,7 +245,7 @@ function buildSlide(x) {
     if (x.apx) lk = '<a data-back="1">← 본문으로</a>';
     else if (s.links && s.links.length) lk = s.links.map(function (l) { return '<a data-to="' + esc(l.to) + '">' + esc(l.text || l.to) + ' →</a>' }).join('');
     el.innerHTML = (bento ? '<div class="bt mv">' + md([].concat(s.title || s.head || '').join('\n')) + '</div>' + (s.sub || conceptOf(s) ? '<div class="bs mv">' + md(s.sub || '') + conceptChip(s) + '</div>' : '')
-      : '<div class="tag ch">' + eyebrow(s) + '</div><div class="hm mv">' + md(s.head || '') + '</div>') + '<div class="bd mv"></div><div class="fn ch">' + footHTML(s) + '</div>'
+      : '<div class="tag ch">' + eyebrow(s) + '</div><div class="hm mv">' + md(glueKo(s.head || '')) + '</div>') + '<div class="bd mv"></div><div class="fn ch">' + footHTML(s) + '</div>'
       + '<div class="lg ch">' + logoImg(ctx.dark) + '<span>' + esc(ctx.page) + '</span></div>' + ((lk || vw) ? '<div class="lk ch">' + vw + lk + '</div>' : '');
     ctx.bd = el.querySelector('.bd');
     /* 오른쪽 위 칸(보기 단추 + 부록 고리)이 넓으면 꼬리표 오른쪽 끝을 그만큼 당김(기본 330px) */
@@ -631,6 +659,23 @@ function runCheck() {
       el.querySelectorAll('*').forEach(function (e) { if (e.namespaceURI === NS || !visible(e) || !Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim() })) return; var tl = lum2(getComputedStyle(e).color); if (tl < .8) return; var r = e.getBoundingClientRect(); if (!r.width) return;
         var b = e, bg = -1; while (b && b !== el && bg < 0) { bg = lum2(getComputedStyle(b).backgroundColor); b = b.parentElement } if (bg < 0) bg = under(e, r.left + r.width / 2, r.top + r.height / 2); if (bg > .8) bad.push(e.textContent.trim().slice(0, 12)) });
       if (bad.length) rec.lowC = bad.slice(0, 6) })();
+    /* 11판 : 색 계열(글, 딱지 ↔ 바탕), 어두운 바탕 위 로고, 뜻 끊긴 줄바꿈, Implication 빈 공간 */
+    (function () { function rgb(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; var v = m[1].split(',').map(parseFloat); if (v.length > 3 && v[3] < .35) return null; return v }
+      function fam(v, bg) { if (!v) return ''; var r = v[0] / 255, g = v[1] / 255, b = v[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return 'n'; var sat = d / (1 - Math.abs(2 * l - 1));
+        if (sat < (bg ? .12 : .22) || (bg && l > .965)) return 'n'; var hu = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4); if (hu < 0) hu += 360;
+        return hu >= 90 && hu <= 190 ? 'g' : (hu <= 30 || hu >= 330) ? 'w' : 'o' }
+      var FL = []; el.querySelectorAll('.bd rect,.bd circle,.bd path,.bd polygon,.bd div,.fl rect').forEach(function (o) { if (!visible(o) || o.closest('defs,marker,clipPath,mask')) return; var cs = getComputedStyle(o), v = o.namespaceURI === NS ? rgb(cs.fill) : rgb(cs.backgroundColor); if (!v || (o.namespaceURI === NS && +cs.fillOpacity < .35)) return; var r = o.getBoundingClientRect(); if (r.width < 6 || r.height < 6) return; FL.push([o, r, v, r.width * r.height]) });
+      function under(e, cx, cy) { var best = null; FL.forEach(function (q) { if (q[0] === e || e.contains(q[0]) || q[0].contains(e)) return; var r = q[1]; if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return; if (!best || q[3] < best[3]) best = q }); return best }
+      var mix = [], lg = [], bb = [], em = [];
+      el.querySelectorAll('.bd text,.fl text').forEach(function (e) { var t = e.textContent.trim(); if (!t || !visible(e)) return; var tf = fam(rgb(getComputedStyle(e).fill)); if (tf !== 'g' && tf !== 'w') return; var r = e.getBoundingClientRect(); if (!r.width) return; var u = under(e, r.left + r.width / 2, r.top + r.height / 2); if (!u) return; var bf = fam(u[2], 1); if ((bf === 'g' || bf === 'w') && bf !== tf) push2(mix, (tf === 'w' ? '갈색 글 「' : '초록 글 「') + t.slice(0, 10) + '」 ' + (bf === 'w' ? '갈색' : '초록') + ' 바탕') });
+      FL.forEach(function (q) { var o = q[0], r = q[1]; if (o.namespaceURI !== NS || r.width > 220 || r.height > 60 || q[3] < 200) return; var f = fam(q[2]); if (f !== 'w') return; var u = under(o, r.left + r.width / 2, r.top + r.height / 2); if (!u) return; var bf = fam(u[2], 1); if (bf === 'g' && (u[2][0] * .299 + u[2][1] * .587 + u[2][2] * .114) < 140) push2(mix, '갈색 딱지가 진한 초록 칸 위') });
+      el.querySelectorAll('.bd image').forEach(function (e) { if (!visible(e)) return; var hr = e.getAttribute('href') || ''; if (!/^data:image\/svg/.test(hr)) return; var r = e.getBoundingClientRect(); if (r.width < 8) return; var u = under(e, r.left + r.width / 2, r.top + r.height / 2); if (u && (u[2][0] * .299 + u[2][1] * .587 + u[2][2] * .114) < 110) push2(lg, (e.parentNode.getAttribute('data-key') || '로고')) });
+      var TT = []; el.querySelectorAll('.bd text').forEach(function (e) { var t = e.textContent; if (!t.trim() || !visible(e) || e.querySelector('tspan')) return; var tcs = getComputedStyle(e); TT.push([e, +e.getAttribute('x'), +e.getAttribute('y'), parseFloat(tcs.fontSize) || 16, (e.getAttribute('text-anchor') || 'start') + tcs.fontWeight + tcs.fill, t.trim()]) });
+      TT.forEach(function (a) { TT.forEach(function (b2) { if (a[0].parentNode !== b2[0].parentNode || a === b2 || Math.abs(a[1] - b2[1]) > 1 || a[3] !== b2[3] || a[4] !== b2[4]) return; var dy = b2[2] - a[2]; if (dy < a[3] * 1.15 || dy > a[3] * 1.7) return;
+          var w = a[5].split(' ').pop(), v = b2[5].split(' ')[0], pn = ECOM.h.brkPen(w, v); if (pn >= 5) push2(bb, a[5].slice(-12) + ' / ' + b2[5].slice(0, 10)) }) });
+      el.querySelectorAll('.bd rect[data-k="impl"]').forEach(function (e) { var r = e.getBoundingClientRect(); if (r.width < 500) return; var mxR = 0; (e.ownerSVGElement || el).querySelectorAll('text').forEach(function (t) { var q = t.getBoundingClientRect(); if (q.top >= r.top - 1 && q.bottom <= r.bottom + 2 && q.left >= r.left - 1 && q.right <= r.right + 2) mxR = Math.max(mxR, q.right) }); var fill = (mxR - r.left) / r.width; if (fill < .62) push2(em, '넓은 Implication 상자 글이 왼쪽 ' + Math.round(fill * 100) + '%만') });
+      function push2(a, v) { if (a.indexOf(v) < 0) a.push(v) }
+      if (mix.length) rec.toneMix = mix.slice(0, 6); if (lg.length) rec.logoLow = lg.slice(0, 6); if (bb.length) rec.badBreak = bb.slice(0, 8); if (em.length) rec.emptyBox = em.slice(0, 3) })();
     /* 6판 연결선 점검 5항목 : 대각 · 곡선 연결선 · 칸을 지나는 연결선 · 화살 꼭지 색 · 글을 지나는 연결선 · 연결선 굵기(1.5 · 3 밖). 두 끝이 서로 다른 칸 가장자리에 닿는 선만 연결선으로 봄 */
     (function () { if (/map|body|anatomy|iso|plan|build/.test((x.s.kind || '') + ' ' + (x.s.layout || '')) || /"(plan|iso|body|map|shot)"/.test(JSON.stringify(x.s.blocks || []))) return;
       function col(c) { return (c || '').replace(/\s/g, '') } function hasPaint(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return false; var v = m[1].split(','); return !(v.length > 3 && +v[3] < .2) }
