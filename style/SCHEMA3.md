@@ -135,7 +135,7 @@
 - `{"mode":"lens","at":[x,y],"r":95,"zoom":1.8,"text":"바닥에서 반등"}` — 본문 좌표(1168×512) 한 곳을 동그란 돋보기로 확대(쌓기 끝). 돋보기가 덮는 자리의 글은 가려지니 숫자 · 선이 있는 곳에.
 
 ### 전면 지도 `fullmap`(다큐형 4형식 · 장 전체가 지도)
-`form`: `zoom`(지역 확대 — 해협 · 도시) · `globe`(지구본 회전 — 먼 길) · `flow`(세계 흐름 — 여러 나라 → 한 곳) · `choro`(나라 칠하기 — 나라별 값). 칸: `region` · `paint[{c,tone,label}]` · `tags` · `routes[{path,style:'lane|pipe|ship',label}]` · `rings` · `points` · `card` · `globe{from,to}` · `flows[{from,to,value,group}]` + `groups` · `values{나라:값}` + `scale` · `key`. 자세한 것 = `style/parts/l_fullmap.js` 머리 주석 · 목업 V052~V055.
+`form`: `zoom`(지역 확대 — 해협 · 도시) · `globe`(지구본 회전 — 먼 길) · `flow`(세계 흐름 — 여러 나라 → 한 곳) · `choro`(나라 칠하기 — 나라별 값). 칸: `region` · `paint[{c,tone,label}]` · `tags` · `routes[{path,style:'lane|pipe|ship',label}]` · `rings` · `points` · `card`(`rows[{t, goal, real[[값, 이름, 색]], rl, gap}]` + `max` `unit` `legend` = 목표와 실제 견줌, 10.2판) · `globe{from,to}` · `flows[{from,to,value,group}]` + `groups` · `values{나라:값}` + `scale` · `key`. 자세한 것 = `style/parts/l_fullmap.js` 머리 주석 · 목업 V052~V055.
 - 지도 자료 = Natural Earth(10m · 50m · 110m, `style/geo/`) — 빌드(`geo_pack.py`)가 그 범위 나라 윤곽만 잘라 덱에 넣고 d3-geo 를 내장(인터넷 없이 열림). 나라 이름은 한글 짧은 이름 · 별칭(사우디아라비아 → 사우디) · ISO3 모두 됨.
 - 바다 #3E9DAA 계열 · 땅 #0B2427 + 해안 빛, 이름표 = 흰 상자. 흐르는 점선은 움직임 줄이기 · `?still` · 발표자 창에서 멈춤.
 

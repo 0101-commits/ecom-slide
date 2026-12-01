@@ -8,7 +8,7 @@
    labelOff{나라:[dx,dy]}(choro 값 이름표를 옮기고 지시선) · areas[{id:'SA-04', tone:'red|green|gold|teal|…' | color:'#hex' | 'main', label:'동부주(범례)', text:'이름표(선택)', tip, dx, dy}]  1단계 행정구역 칠하기(지금은 SA-04 사우디 동부주 — geo/admin1-SA-04.json, Natural Earth) · zoom · choro 에서 paint 위에 칠해짐
    routes[{path:[[경도,위도]…], style:'lane|pipe|ship', label}]  lane = 흐르는 점선(항로) · pipe = 밝은 굵은 선(송유관) · ship = 금빛 점선(먼 뱃길)
    rings[{at, text, r, dx, dy}]  점선 고리 + 이름표(해협 · 길목) · points[{at|c, label, value}]  점 크기 = 값
-   card{title, value, unit, sub, bar:[몫, 전체], at:[x,y]}  숫자 칸 — 빈 바다 쪽
+   card{title, value, unit, sub, bar:[몫, 전체], at:[x,y]}  숫자 칸 — 빈 바다 쪽 · card{title, w, at, max, unit, rows[{t, goal, real[[값, 이름, 색]], rl, gap}], legend[[이름, 색]]} = 목표와 실제 견줌(10.1판)
    globe{from:[경도,위도], to:[경도,위도]}  B : from 에서 to 쪽으로 2.8초 돎(paint · routes · tags 같이)
    flows[{from, to, value, group}] · groups{이름:{tone, label}} · center(가운데 경도) · unit  C : 굵기 · 출발 점 = 값
    values{나라:값} · scale{min, max, title, unit, dec} · key('한국')  D : 낮은 값부터 차례로 칠함 · 범례 막대 + 자료 없음
@@ -60,9 +60,22 @@ function legend(s, items, at, x0) { if (!items.length) return; var g = E('g', { 
     else { E('rect', { x: x, y: y - 13, width: 16, height: 16, rx: 2, fill: it.c, stroke: it.s || 'none' }, g); w = 24 }
     T(g, x + w, y, it.t, { 'font-size': 14.5, 'font-weight': 600, fill: '#1D2521', stroke: '#fff', 'stroke-width': 3.5, 'paint-order': 'stroke' }); x += w + h.textW(it.t, 14.5) + 26 }) }
 
-function card(s, o, dflt) { if (!o) return null; var at = o.at || dflt, x = at[0], y = at[1], W = o.w || 250, H = o.bar ? 150 : 130;
+/* card.rows = 목표와 실제 견줌(10.1판) : rows[{t, goal, real:[[값, 이름, 색]…], rl, gap}] · max · unit · legend[[이름, 색]…]
+   줄마다 옅은 막대 = 목표, 진한(쌓은) 막대 = 실제, 오른쪽 = 차이 글. 색은 지도 점 색(#F0C27A 외국계 등)과 맞춤 */
+function cmpRows(g, o, x, y, W) { var R = o.rows, mx = o.max || 100, u = o.unit || '', labw = 64, bx = x + 18 + labw, bw = W - 36 - labw;
+  R.forEach(function (r, i) { var ry = y + 52 + i * 74, gw = bw * Math.min(1, (r.goal || 0) / mx), xx = bx, tot = 0;
+    T(g, x + 18, ry + 30, r.t, { 'font-size': 16, 'font-weight': 700, fill: '#FFFFFF' });
+    E('rect', { x: bx, y: ry + 8, width: Math.max(3, gw), height: 16, rx: 3, fill: 'rgba(255,255,255,.22)' }, g);
+    T(g, bx + gw + 8, ry + 21, '목표 ' + r.goal + u, { 'font-size': 13, fill: '#D5E3DE' });
+    (r.real || []).forEach(function (sg) { var w = bw * Math.min(1, sg[0] / mx); E('rect', { x: xx, y: ry + 32, width: Math.max(2, w), height: 16, fill: sg[2] || '#8FE3C0' }, g); xx += w; tot += sg[0] });
+    T(g, xx + 8, ry + 45, r.rl || ('실제 ' + tot + u), { 'font-size': 13, 'font-weight': 700, fill: '#FFFFFF' });
+    if (r.gap) T(g, x + W - 18, ry + 45, r.gap, { 'font-size': 13, 'font-weight': 700, fill: '#F0C27A', 'text-anchor': 'end' }) });
+  if (o.legend) { var lx = x + 18, ly = y + 52 + R.length * 74 + 8;
+    o.legend.forEach(function (l) { E('rect', { x: lx, y: ly - 10, width: 12, height: 12, rx: 2, fill: l[1] }, g); T(g, lx + 18, ly, l[0], { 'font-size': 13, fill: '#D5E3DE' }); lx += 30 + h.textW(l[0], 13, 0) }) } }
+function card(s, o, dflt) { if (!o) return null; var at = o.at || dflt, x = at[0], y = at[1], W = o.w || 250, H = o.rows ? 56 + o.rows.length * 74 + (o.legend ? 26 : 0) : o.bar ? 150 : 130;
   var g = E('g', { class: 'fm-card', 'data-at': 2700, 'data-fx': 'slide', 'data-dx': 16 }, s);
   E('rect', { x: x, y: y, width: W, height: H, rx: 10, fill: '#005136', stroke: 'none', style: 'filter:drop-shadow(0 4px 10px rgba(0,40,28,.18))' }, g);
+  if (o.rows) { if (o.title) T(g, x + 18, y + 32, o.title, { 'font-size': 16, 'font-weight': 700, fill: '#B7CCC6' }); cmpRows(g, o, x, y, W); return g }
   if (o.title) T(g, x + 18, y + 30, o.title, { 'font-size': 13, fill: '#B7CCC6' });
   var v = o.value, big = typeof v === 'object' && v ? h.nf(v.v, v.dec || 0) : String(v == null ? '' : v);
   var tv = T(g, x + 18, y + 80, big, { 'font-size': 40, 'font-weight': 800, fill: '#fff' });
