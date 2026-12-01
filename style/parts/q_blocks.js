@@ -243,7 +243,7 @@ function nodes(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], cols
       else { var off2 = (e.off || 22) * (pa === 'b' ? 1 : -1), cy = (pa === 'b' ? Math.max : Math.min)(A[1], B[1]) + off2; pts = [A, [A[0], cy], [B[0], cy], B] } }
     else if (HZ(pa)) pts = [A, [B[0], A[1]], B]; else pts = [A, [A[0], B[1]], B];
     var autoW = !e.style && (A0[6] === 'warn' || B0[6] === 'warn'), sty = e.style || (autoW ? 'warn' : 'solid'), tn = { solid: 'g65', main: 'gdk', dash: 'axis', warn: 'warn' }[sty] || 'g65', lbg = e.lbg || (lanes && A0[5] === B0[5] ? (A0[5] % 2 === 0 ? 'well' : 'card') : 'white');
-    link(gE, pts, tn, { arrow: true, dash: (sty === 'dash' || (sty === 'warn' && !autoW)) && e.dashed !== false }); /* 11판 : 손실, 끊김으로 가는 갈래 = 갈색 실선 그라데이션 */ if (e.lab) linkLab(gE, pts, e.lab, tn, lbg, e.lp) }) }
+    link(gE, pts, tn, { arrow: e.arrow !== false, dash: (sty === 'dash' || (sty === 'warn' && !autoW)) && e.dashed !== false }); /* 11판 : 손실, 끊김으로 가는 갈래 = 갈색 실선 그라데이션 */ if (e.lab) linkLab(gE, pts, e.lab, tn, lbg, e.lp) }) }
 
 /* line : 선 차트 — x[] · y{min, max, step, unit} · series[{name, v[], tone, dash, show[], ldy, vdy}] · bands[{a, b, t}] · ref{v, t} · notes[{i, v, t, dx, dy}] · xstep · rpad */
 function line(svg, z, b, t0) { var x = z[0], y = z[1], w = z[2], H = z[3], xl = b.x || [], n = xl.length, Y = b.y, px0 = x + 52, px1 = x + w - (b.rpad || 120), py0 = y + 32, py1 = y + H - 34;

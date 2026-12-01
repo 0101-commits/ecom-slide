@@ -35,7 +35,7 @@
 | `timeline` | 사건 순서, 일정 | `t0` `t1` · `events[{at, t, d, s, side:"up|down", tone, dx, w}]` · `phases[{a, b, t, tone}]` · `ticks[[값, 글]]` · `ew` `pad` |
 | `layers` | 구조, 계층 / 포함 관계 | `layers[{t, n, s, chips[], tone, to}]` · `mode:"nest"`(포함 겹) · `flow`(층 사이 화살) · `tw` `sw` |
 | `pict` | 규모 환산 | `rows[{label, sub, n, on, v, unit, tone, delta}]` · `icon:"drum|box|person|doc"` · `sz` `labw` `valw` `key` `box` |
-| `nodes` | 인과, 과정, 주체별 처리 순서, 갈림, 순환 | `cols` `rows` · `nodes[{id, c, r, cs, rs, t, s, fig, tone, badge, icon, isz}]` · `edges[{a, b, pa, pb:"r|l|t|b", oa, ob, m, off, style:"solid|main|dash|warn", lab, lp, lbg}]` · `lanes[]`(주체별 줄) · `colhead[]`(\* 로 시작하면 강조) · `gx` `gy` `maxh` `fs` |
+| `nodes` | 인과, 과정, 주체별 처리 순서, 갈림, 순환 | `cols` `rows` · `nodes[{id, c, r, cs, rs, t, s, fig, tone, badge, icon, isz}]` · `edges[{a, b, pa, pb:"r|l|t|b", oa, ob, m, off, style:"solid|main|dash|warn", lab, lp, lbg, arrow}]`(`arrow:false` = 화살촉, 그라데이션 없는 선: 대응, 정의 잇기, 13판) · `lanes[]`(주체별 줄) · `colhead[]`(\* 로 시작하면 강조) · `gx` `gy` `maxh` `fs` |
 | `line` | 추이, 변화 | `x[]` · `y{min, max, step, unit}` · `series[{name, v[], tone, dash, show[], ldy, vdy}]` · `bands[{a, b, t}]` · `ref{v, t}` · `notes[{i, v, t, dx, dy}]` · `xstep` `rpad` |
 | `dist` | 분포 | `groups[{label, dots{값: 개수}, box[q1, 중앙, q3], lo, hi}]` · `y{min, max, step, unit}` · `ref{v, t}` |
 | `matrix` | 2×2 나눔 | `quads[{t, s, items[], tone}]`(왼위, 오른위, 왼아래, 오른아래) · `xaxis` `yaxis` |
