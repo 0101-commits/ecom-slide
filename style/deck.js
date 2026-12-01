@@ -201,7 +201,7 @@ var LOGO = window.ECOM_LOGO || {};
 function logoImg(white, cls) { var src = white ? LOGO.white : LOGO.green; return src ? '<img class="' + (cls || '') + '" src="' + src + '" alt="ECOM">' : '<b class="' + (cls || '') + '" style="font-size:20px;color:' + (white ? '#fff' : C.main) + '">ECOM</b>' }
 ECOM.logo = logoImg;
 /* 6판 개념도 표시 : s.concept = '개념도' | '예시 치수' | '어림 값'(true = 개념도) → 꼬리표 옆 칩 + 출처 줄에 뜻 한 마디 */
-var CONCEPT = { '개념도': '단순화한 개념도', '예시 치수': '치수는 예시 값', '어림 값': '값은 어림 값' };
+var CONCEPT = { '개념도': '단순화한 개념도', '예시 치수': '치수는 예시 값', '어림 값': '값은 어림 값', '예시 값': '모양 견본, 숫자는 예시 값' };   /* 13판 : 사전 견본 = 예시 값 */
 function conceptOf(s) { var c = s.concept === true ? '개념도' : s.concept; return CONCEPT[c] ? c : '' }
 function conceptChip(s) { var c = conceptOf(s); return c ? '<i class="cc">' + esc(c) + '</i>' : '' }
 function eyebrow(s) { var e = s.eyebrow; if (!e) return conceptChip(s); if (typeof e === 'string') return '<b>' + esc(e) + '</b>' + conceptChip(s);

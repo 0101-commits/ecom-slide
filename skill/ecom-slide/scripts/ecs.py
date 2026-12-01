@@ -795,6 +795,8 @@ def strings_of(o, out=None, key=""):
             out.append((key, o))
     elif isinstance(o, dict):
         for k, v in o.items():
+            if k == "card":  # 13판 장 설계 카드는 화면에 안 보임
+                continue
             strings_of(v, out, k)
     elif isinstance(o, list):
         for v in o:
@@ -948,7 +950,51 @@ def cmd_lint(a):
     iss = lint3(deck, lib_dir(), derived_parts(p)) if deck.get("schema") == 3 else lint(deck, lib_dir())
     if deck.get("schema") == 3:
         iss += lint_var(deck, lib_dir(), a.name, derived_kinds(p))
+        iss += lint13(deck, lib_dir())
     say({"ok": True, "fix": sum(1 for x in iss if x["sev"] == "고칠 것"), "confirm": sum(1 for x in iss if x["sev"] != "고칠 것"), "issues": iss})
+
+
+# ───────── 13판 점검(ecs13.py) : 헤드 점검, 설계 문, 계획 문(board) ─────────
+def glossary_words(lib):
+    g = load(lib / "terms" / "glossary.json", {}) or {}
+    return g.get("words", g) if isinstance(g, dict) else {}
+
+
+def lint13(deck, lib):
+    iss = []
+    def add(i, item, sev, msg):
+        iss.append({"slide": i, "item": item, "sev": sev, "msg": msg})
+    try:
+        import ecs13
+        gl = glossary_words(lib)
+        ecs13.head_checks(deck, add, gl)
+        ecs13.design_checks(deck, lib, add, gl)
+        ecs13.text_rules(deck, add)
+    except Exception as e:  # 점검 코드 오류도 숨기지 않음
+        add(0, "13판 점검 오류", "고칠 것", f"{type(e).__name__}: {e}")
+    return iss
+
+
+def cmd_board(a):
+    """계획 문 : outline.json(없으면 deck.json) → work/board.html(헤드만 읽는 판) + 점검(rules/6_check.md C01)"""
+    p = sess(a.name)
+    src = "outline.json"
+    d = load(p / "work" / "outline.json")
+    if not d:
+        d, src = load(p / "deck.json"), "deck.json"
+    if not d:
+        say({"error": "work/outline.json · deck.json 이 없어요"}, 1)
+    import ecs13
+    lib = lib_dir()
+    iss = []
+    def add(i, item, sev, msg):
+        iss.append({"slide": i, "item": item, "sev": sev, "msg": msg})
+    has_src = any(x.is_file() for x in (p / "자료").glob("*")) if (p / "자료").exists() else False
+    ecs13.plan_checks(d, add, glossary_words(lib), has_src)
+    out = p / "work" / "board.html"
+    out.write_text(ecs13.board_html(d, iss, (d.get("meta") or {}).get("title", a.name)), encoding="utf-8")
+    say({"ok": True, "from": src, "file": str(out), "fix": sum(1 for x in iss if x["sev"] == "고칠 것"),
+         "confirm": sum(1 for x in iss if x["sev"] != "고칠 것"), "issues": iss})
 
 
 # ───────── 회차 기록(_history.json) · 파생 부품 후보함 ─────────
@@ -1340,6 +1386,7 @@ def main():
     x.add_argument("--n", type=int, default=12)
     x = sp.add_parser("table"); x.add_argument("name")
     x = sp.add_parser("lint"); x.add_argument("name")
+    x = sp.add_parser("board"); x.add_argument("name")
     sp.add_parser("history")
     x = sp.add_parser("build"); x.add_argument("name"); x.add_argument("--nofont", action="store_true")
     x = sp.add_parser("check"); x.add_argument("name"); x.add_argument("--shots", default="")
