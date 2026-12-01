@@ -5,7 +5,7 @@ import html, json, re
 from pathlib import Path
 
 FIX, CONF = "고칠 것", "확인할 것"
-NOVIS = {"note", "kind", "layout", "skin", "frame", "type", "icon", "img", "id", "bg", "emph", "fx", "card", "href", "src",
+NOVIS = {"note", "kind", "layout", "skin", "frame", "type", "icon", "img", "id", "bg", "emph", "fx", "brief", "href", "src",
          "tone", "style", "transition", "chart", "carry", "links", "appendix", "concept", "beats", "views", "dir", "align"}
 MARK = re.compile(r"\*\*|\^\^|\[\[|\]\]")
 
@@ -22,7 +22,7 @@ def vis_texts(o, key="", out=None):
             out.append((key, plain(o)))
     elif isinstance(o, dict):
         for k, v in o.items():
-            if k in ("card", "note") and key == "":
+            if k in ("brief", "note") and key == "":
                 continue
             if k == "foot":
                 continue
@@ -94,7 +94,7 @@ def head_checks(deck, add, glossary=None):
     prev_role = ""
     for i, s in enumerate(sl, 1):
         if not is_body(s):
-            prev_role = s.get("role") or (s.get("card") or {}).get("role", "")
+            prev_role = s.get("role") or (s.get("brief") or {}).get("role", "")
             continue
         h = head_of(s)
         if not h:
@@ -121,7 +121,7 @@ def head_checks(deck, add, glossary=None):
             add(i, "받는 말 없음", CONF, "묶음 첫 장(또는 이어지는 장 다음 장) 헤드가 앞 묶음 결론을 받는 말로 시작하지 않음 — 받는 말 6종(2권 H12)")
         first_body = False
         prev_group = g or prev_group
-        prev_role = s.get("role") or (s.get("card") or {}).get("role", "")
+        prev_role = s.get("role") or (s.get("brief") or {}).get("role", "")
 
 
 # ───────── 계획 문(1권, 6권 C01) ─────────
@@ -325,7 +325,7 @@ def design_checks(deck, lib, add, glossary=None):
         k = s.get("kind")
         bl = s.get("blocks") or []
         types = [b.get("type", "") for b in bl]
-        card = s.get("card") or {}
+        card = s.get("brief") or {}
         txt = body_text(s)
         if is_body(s) and k == "blocks" and not (card.get("msg") and card.get("rel")):
             nocard.append(i)
@@ -337,7 +337,7 @@ def design_checks(deck, lib, add, glossary=None):
             if want and not (want & have):
                 add(i, "관계와 도식 안 맞음", CONF, f"{rid} {rel_dict[rid]['name']} 은 사전에서 {', '.join(sorted(want))} 로 그림 — 지금 {', '.join(sorted(have))}(3권 사전)")
         elif card.get("rel") and rel_dict and not rid:
-            add(i, "관계와 도식 안 맞음", CONF, f"card.rel 「{card['rel']}」 가 사전 번호(R01~)로 시작하지 않음")
+            add(i, "관계와 도식 안 맞음", CONF, f"brief.rel 「{card['rel']}」 가 사전 번호(R01~)로 시작하지 않음")
         if (card.get("role") == "이어짐" or s.get("role") == "이어짐") and rid:
             if rid in cont_rel:
                 add(i, "이어지는 장 같은 도식", CONF, f"{cont_rel[rid]}장 이어지는 장과 같은 관계 {rid} — 장마다 맞는 도식(1권 S11)")
@@ -402,7 +402,7 @@ def design_checks(deck, lib, add, glossary=None):
         if is_body(s) and re.search(r"\d[\d,.]*\s*(%|조|억|달러|원|배)", txt) and not TIMES.search(alltxt):
             add(i, "되물음 언제", CONF, "숫자가 있는데 연도, 달, 분기, 기준일 표지가 장 어디에도 없음(4권 B03)")
         for t in TERM_RX.findall(txt):
-            skip = (t in seen_terms or t in gl or len(t) < 3 or re.fullmatch(r"[0-9A-F]{6}", t) or re.fullmatch(r"\d+(nm|GB|TB|mm|kW|MW|GW|bp)", t)
+            skip = (t in seen_terms or t in gl or len(t) < 3 or re.fullmatch(r"[0-9A-F]{6}", t) or re.fullmatch(r"\d+(nm|GB|TB|mm|kW|MW|GW|bp)", t) or re.fullmatch(r"R\d\d|A\d{1,2}", t)
                     or (re.search(r"[a-z]", t) and not re.search(r"\d", t)))   # 회사, 기관 이름(TrendForce)과 색 값, 단위는 뺌
             seen_terms.add(t)
             if skip or t in explained or re.sub(r"\d+[A-Z]?$", "", t) in explained or t in KNOWN:
@@ -438,7 +438,7 @@ def design_checks(deck, lib, add, glossary=None):
                 add(i, "노란 강조", CONF, f"#{hx} — 노란 강조 금지, 같은 녹색 계열로 한 곳만(5권 V02)")
                 break
     if nocard:
-        add(0, "장 설계 카드 없음", CONF, f"blocks 본문 장 {len(nocard)}개에 card.msg, card.rel 없음({', '.join(map(str, nocard[:12]))}{' …' if len(nocard) > 12 else ''}) — 메시지 → 관계 → 도식을 먼저(3권)")
+        add(0, "장 설계 카드 없음", CONF, f"blocks 본문 장 {len(nocard)}개에 brief.msg, brief.rel 없음({', '.join(map(str, nocard[:12]))}{' …' if len(nocard) > 12 else ''}) — 메시지 → 관계 → 도식을 먼저(3권)")
 
 
 # ───────── 글 규칙 보탬(4권) ─────────

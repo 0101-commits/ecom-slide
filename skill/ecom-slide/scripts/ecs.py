@@ -795,7 +795,7 @@ def strings_of(o, out=None, key=""):
             out.append((key, o))
     elif isinstance(o, dict):
         for k, v in o.items():
-            if k == "card":  # 13판 장 설계 카드는 화면에 안 보임
+            if k == "brief":  # 13판 장 설계 카드(brief)는 화면에 안 보임
                 continue
             strings_of(v, out, k)
     elif isinstance(o, list):
@@ -1088,7 +1088,7 @@ def lint_var(deck, lib, name=None, derived=0):
             tinted += 1
         # 13판 덱 변주(rules/3_design.md D25) : 관계 맞춤 먼저, 변주는 같은 관계 안 배치로만.
         # 12판까지의 「같은 그림」(같은 kind 두 번째는 다른 배치), 「앞 회차 그림」은 뺌.
-        rel = str(((s.get("card") or {}).get("rel") or "")).split(" ")[0]
+        rel = str(((s.get("brief") or {}).get("rel") or "")).split(" ")[0]
         sig = (rel, k, lay, tuple(sorted(b.get("type", "") for b in (s.get("blocks") or []))))
         if rel and seen.get("_last") and seen["_last"][0] == sig:
             add(i, "같은 관계 같은 배치", "확인할 것", f"{rel} 를 앞 장({seen['_last'][1]}장)과 같은 배치로 그림 — 같은 관계가 이어지면 배치(layout, 영역 나눔)를 바꿀 것")

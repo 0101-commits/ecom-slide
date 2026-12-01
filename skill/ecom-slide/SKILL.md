@@ -35,7 +35,7 @@ description: ECOM 경제 스터디 발표를 HTML 파일 하나로 만든다(13�
 - `ecs.py board <회차>` → `work/board.html`(헤드만 읽는 판) + 계획 문 점검. 고칠 것 0 이 되면 board.html 을 보이고 AskUserQuestion 「이 흐름대로 만들까요?」(이대로 / 고칠 곳 말하기).
 
 ## 5. 장 만들기 (3권, 4권, 5권)
-- `sessions/<회차>/deck.json` — `"schema": 3`. 모든 본문 장에 `eyebrow{group,topic,basis}`, `head`, `foot{notes,source,asof}`, 그리고 **장 설계 카드 `card`**(role, ask, msg, rel, dia, areas, colors, explain, asks, leave).
+- `sessions/<회차>/deck.json` — `"schema": 3`. 모든 본문 장에 `eyebrow{group,topic,basis}`, `head`, `foot{notes,source,asof}`, 그리고 **장 설계 카드 `brief`**(role, ask, msg, rel, dia, areas, colors, explain, asks, leave).
 - 장마다 메시지 → 관계 → 도식: 3권 관계 → 도식 사전에서 관계(R01~)를 고르고 검토 거친 장, 견본(`library/dict13/`)의 블록 명세를 빌려 내용에 맞춰 고친다. 사전에 없으면 조립 블록(`style/SCHEMA6_blocks.md`), 그다음 목업, 파생 부품(덱당 1종). 쓰지 않는 도식 표를 지킨다. 같은 관계가 이어지면 배치만 바꾼다.
 - 칸 글은 4권 되물음 다섯 가지(뭐의, 누구 어디까지, 언제, 이게 뭐야, 그래서)에 칸 안에서 답하고, AI 말투 11유형으로 본다.
 - 화면 값(팝업 끔, 표지 뒤 겹쳐 사라짐, 흰 바탕, 화살 그라데이션)은 엔진 기본값이라 쓰지 않는다(5권 V20).
