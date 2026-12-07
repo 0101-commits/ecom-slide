@@ -555,6 +555,7 @@ function deepCheck(el, bd, k, r0, toS, visible, R) {
     else if (s.fu && s.w * s.h >= 600) kind = '빗금';
     else if (s.fl && e.tagName !== 'line' && s.w * s.h >= 2500 && Math.min(s.w, s.h) >= 14 && lumA(s.fl) < .985 && (s.fo < .9 || lumA(s.fl) >= .88) && ((e.getAttribute('d') || '').match(/[CQA]/gi) || []).length < 2) { kind = '면'; c = s.fl }
     if (!kind) return;
+    if (kind === '면' && (e.hasAttribute('data-ok') || (e.parentNode && e.parentNode.hasAttribute && e.parentNode.hasAttribute('data-ok')))) return;   // 부품이 꾸밈 면으로 표시한 면만 뺌(점선, 빗금은 그대로 봄)
     var ch = charts.get(s.svg); if (kind === '면' && e.tagName === 'rect' && ch && ch.ys.some(function (y) { return Math.abs(s.b.b - y) <= 2.5 || Math.abs(s.b.t - y) <= 2.5 })) return;   // 막대
     if (kind === '점선') { var ends = []; try { var L = e.getTotalLength(); ends = [slideOf(e, e.getPointAtLength(0)), slideOf(e, e.getPointAtLength(L))] } catch (er) { }   // 잇는 선 = 끝이 글 · 칸에 닿음
       if (ends.some(function (pt) { var bx = { l: pt[0], r: pt[0], t: pt[1], b: pt[1] }; return Tx.some(function (a) { return hit(a[1], bx, 10) }) || Sh.some(function (q) { return q !== s && (q.fl || q.st) && q.w * q.h >= 120 && q.e.tagName !== 'line' && hit(q.b, bx, 8) }) })) return }

@@ -21,9 +21,10 @@ def letters(t):
 
 def texts(s):
     try:
-        return _texts(s)
+        out = _texts(s)
     except (KeyError, TypeError):  # 5판 이후 칸 이름이 다른 장은 글 수를 못 셈(제목, 부제만)
-        return [strip(s.get("title")), s.get("sub", "")]
+        out = [s.get("title"), s.get("sub", "")]
+    return [strip(t) if isinstance(t, list) else (t or "") for t in out]  # 줄 목록 칸(표지 F 의 sub 등)은 한 글로
 
 
 def _texts(s):

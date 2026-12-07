@@ -851,6 +851,14 @@ LIMITS13 = {
     "isogrow": [("blds|kind=hall", 0, 6, "건물")],
     "nestsq": [("levels", 3, 5, "겹")],
     "part": [("segs", 0, 5, "장면 지도 구간")],
+    "xstepmap": [("legs", 3, 5, "단계"), ("card.items", 0, 4, "칩")],
+    "xfan": [("ribbons", 2, 4, "리본"), ("chips", 0, 4, "칩")],
+    "cover:F": [("parts", 3, 5, "표지 묶음")],
+    "xzones": [("zones", 3, 3, "구역")],
+    "xexplode": [("labels", 0, 4, "이름표"), ("compare", 2, 2, "비교")],
+    "xunfold": [("items", 1, 8, "항목")],
+    "xsband": [("steps", 4, 6, "단계")],
+    "xscale": [("objs", 3, 3, "대상")],
 }
 
 
@@ -876,7 +884,7 @@ def lint3(deck, lib, extra=None):
     m = deck.get("meta", {})
     sl = deck.get("slides", [])
     if not m.get("cover"):
-        add(0, "표지 모양", "확인할 것", "meta.cover 없음 — 질문 카드에서 고른 표지(A~E)를 적기")
+        add(0, "표지 모양", "확인할 것", "meta.cover 없음 — 질문 카드에서 고른 표지(A~F)를 적기")
     body = [s for s in sl if not s.get("appendix") and s.get("kind") not in ("cover", "part", "end")]
     main = [s for s in sl if not s.get("appendix")]
     ends = [i for i, s in enumerate(main) if s.get("kind") == "end"]
@@ -925,7 +933,8 @@ def lint3(deck, lib, extra=None):
                     break
         if k == "part" and not s.get("layout") and not ((s.get("fig") or m.get("chapfig")) and s.get("segs")):
             add(i, "간지 기본", "확인할 것", "13판 기본 간지 = 장면 지도 — 대표 그림(fig 또는 meta.chapfig)과 구간(segs, seg)을 채우면 장면 지도, 없으면 글 간지로 나옴")
-        for key, lo, hi, nm in LIMITS13.get(k, []):
+        kl = "cover:" + str(s.get("style") or m.get("cover") or "") if k == "cover" else k
+        for key, lo, hi, nm in LIMITS13.get(kl, []):
             n = len(_pick(s, key))
             if not lo <= n <= hi:
                 add(i, "칸 한도", "고칠 것", f"{k} {nm} {n}개 — {lo}~{hi}개")

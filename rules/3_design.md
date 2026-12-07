@@ -231,8 +231,8 @@
 - 옛 자리: K4.7, K4.4, P:장.b5
 
 ### D26 목업과 파생 부품은 사전 아래 참고 〔5판, 6판 → 13판〕
-- 규칙: 목업 493종(`rules/mockup_map.md`, `ecs.py mockup --type`, `--family`, 5판 손잡이 V0xx, 영상 문법 V101~V249, 13판 그림 틀 V401~)은 사전에 맞는 관계가 없을 때 칸 짜임만 빌린다(「예시 값」 목업은 모양만). 그다음 조립 블록, 그래도 없으면 파생 부품(`sessions/<회차>/parts/x_<이름>.js`, 덱당 화면 종류 1개, `meta.derived` 에 까닭, 후보함 `sessions/_candidates/`). 파생 부품이 2번 고쳐도 점검에 걸리면 틀 그대로 되돌리고 마지막 말에 「되돌린 장」.
-- 13판 그림 틀(정식 부품 `style/parts/r_*.js`, 칸은 `style/SCHEMA3.md` 「13판 그림 틀」): 잘라 본 단면 `xsect`, 위에서 본 배치 `plansite`, 옆에서 본 설비 `plantline`, 등각 선과 면 `isogrow`, 겹친 정사각 `nestsq`, 장면 지도 간지 `part` 배치 `map`. 파생 부품을 쓰기 전에 이 틀로 그릴 수 있는지 먼저 본다.
+- 규칙: 목업 501종(`rules/mockup_map.md`, `ecs.py mockup --type`, `--family`, 5판 손잡이 V0xx, 영상 문법 V101~V249, 13판 그림 틀 V401~)은 사전에 맞는 관계가 없을 때 칸 짜임만 빌린다(「예시 값」 목업은 모양만). 그다음 조립 블록, 그래도 없으면 파생 부품(`sessions/<회차>/parts/x_<이름>.js`, 덱당 화면 종류 1개, `meta.derived` 에 까닭, 후보함 `sessions/_candidates/`). 파생 부품이 2번 고쳐도 점검에 걸리면 틀 그대로 되돌리고 마지막 말에 「되돌린 장」.
+- 13판 그림 틀(정식 부품 `style/parts/r_*.js`, 칸은 `style/SCHEMA3.md` 「13판 그림 틀」): 잘라 본 단면 `xsect`, 위에서 본 배치 `plansite`, 옆에서 본 설비 `plantline`, 등각 선과 면 `isogrow`, 겹친 정사각 `nestsq`, 장면 지도 간지 `part` 배치 `map`, S 자 띠 흐름 `xsband`, 3구역 조건 `xzones`, 띠에서 풀어내림 `xunfold`, 크기 비교 줌 `xscale`, 반투명 분해도 `xexplode`, 병목 리본 부채 `xfan`, 지도 위 단계 경로 `xstepmap`, 겹친 판 표지 `cover` `style` F. 파생 부품을 쓰기 전에 이 틀로 그릴 수 있는지 먼저 본다.
 - 옛 자리: K4.3, K4.5, K4.6
 
 ### D27 숫자 묶음은 연결고리가 있어야 〔7판 11.27〕

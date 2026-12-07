@@ -19,7 +19,7 @@
    "q": "무엇이 더 큰가",
    "draw": "막대",
    "mockups": 31,
-   "mockups_any": 33,
+   "mockups_any": 34,
    "blocks": [
     "bars"
    ]
@@ -29,8 +29,8 @@
    "name": "비중, 구성비",
    "q": "전체 중 얼마인가",
    "draw": "쌓은 막대, 도넛, 100칸",
-   "mockups": 34,
-   "mockups_any": 36,
+   "mockups": 35,
+   "mockups_any": 38,
    "blocks": [
     "section",
     "bars",
@@ -78,7 +78,7 @@
    "q": "어떤 순서로 진행되나",
    "draw": "차례 화살",
    "mockups": 9,
-   "mockups_any": 9,
+   "mockups_any": 12,
    "blocks": [
     "steps"
    ]
@@ -88,8 +88,8 @@
    "name": "인과, 영향",
    "q": "무엇이 무엇을 일으키나",
    "draw": "상자 + 직각 연결선",
-   "mockups": 36,
-   "mockups_any": 39,
+   "mockups": 37,
+   "mockups_any": 40,
    "blocks": [
     "nodes"
    ]
@@ -122,7 +122,7 @@
    "q": "무엇 위에 무엇이 있나",
    "draw": "층 쌓기",
    "mockups": 17,
-   "mockups_any": 17,
+   "mockups_any": 18,
    "blocks": [
     "layers",
     "section"
@@ -155,8 +155,8 @@
    "name": "상태 전환, 순환",
    "q": "어떤 조건에서 바뀌나",
    "draw": "상자 + 고리 연결선",
-   "mockups": 7,
-   "mockups_any": 7,
+   "mockups": 8,
+   "mockups_any": 8,
    "blocks": [
     "nodes"
    ]
@@ -166,8 +166,8 @@
    "name": "규모 환산",
    "q": "익숙한 단위로 몇 개인가",
    "draw": "그림 단위",
-   "mockups": 14,
-   "mockups_any": 18,
+   "mockups": 15,
+   "mockups_any": 19,
    "blocks": [
     "pict"
    ]
@@ -221,8 +221,8 @@
    "name": "위치, 경로",
    "q": "어디를 거쳐 어디로 가나",
    "draw": "지도",
-   "mockups": 26,
-   "mockups_any": 26,
+   "mockups": 28,
+   "mockups_any": 28,
    "blocks": [
     "iso"
    ]
@@ -255,8 +255,8 @@
    "name": "내부 구조",
    "q": "속이 어떻게 생겼나",
    "draw": "단면도, 분해도",
-   "mockups": 8,
-   "mockups_any": 8,
+   "mockups": 9,
+   "mockups_any": 9,
    "blocks": [
     "section",
     "iso"
@@ -995,6 +995,33 @@
   "nestsq": [
    "contain",
    "share"
+  ],
+  "xsband": [
+   "cycle",
+   "proc"
+  ],
+  "xzones": [
+   "cause",
+   "proc"
+  ],
+  "xunfold": [
+   "share",
+   "rank"
+  ],
+  "xscale": [
+   "scale"
+  ],
+  "xexplode": [
+   "inside",
+   "layer"
+  ],
+  "xfan": [
+   "route",
+   "share"
+  ],
+  "xstepmap": [
+   "route",
+   "proc"
   ]
  }
 }

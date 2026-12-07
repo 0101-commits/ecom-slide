@@ -12,7 +12,7 @@
 ```
 - `meta.rail` 위쪽 묶음 탭 : 기본은 꼬리표 묶음(`eyebrow.group`)을 나온 차례대로 한 칸씩 + 부록. 묶음 이름 합치기 `{"정리": "정리와 토의", "토의": "정리와 토의"}` · 끄기 `false`. 표지엔 안 보임(마지막 장엔 보여 부록으로 갈 수 있음). 누르면 그 묶음 첫 장(돌아가기 없음).
 - 화면 장치(6판 추가, 엔진이 저절로) : 좌우 가장자리 반원 넘김(마우스를 대면 나타남, 부록 고리로 왔으면 「돌아가기, Slide N」) · 장 안을 눌러도 넘기지 않음 · O 또는 오른쪽 아래 장 번호 = 왼쪽 사이드 장 목록(묶음 머리 + 장 미리보기).
-- `meta.cover` 표지 모양 A~E(회차마다 사용자에게 물음) · `meta.combo` 장 넘김 기본 조합 A(본문 → 본문 = M1 밀기) · B(= M7 초록 선 닦기).
+- `meta.cover` 표지 모양 A~F(회차마다 사용자에게 물음) · `meta.combo` 장 넘김 기본 조합 A(본문 → 본문 = M1 밀기) · B(= M7 초록 선 닦기).
 - 부록 장은 `"appendix": "A1"` — 본문 뒤로 모이고 쪽 번호 대신 A1. 본문 장 `links:[{"to":"A1","text":"실질금리"}]` → 오른쪽 위 고리, 부록엔 「← 본문으로」가 저절로.
 
 ## 2. 장 공통 칸
@@ -46,10 +46,10 @@
 움직임 줄이기 설정 · `?still` · `?check` · 뒤 탭이면 넘김 · 쌓기 없이 바로 끝 상태.
 
 ## 4. 화면 종류
-### 표지 `cover` (`style` A~E)
+### 표지 `cover` (`style` A~F)
 - 공통 `title`(`**굵게**` 가능) · `sub` · `kicker` · `date` · `session` · `copy`.
 - **A 주제 그래픽형** `graphic:{labels, series:[{data,color,step,end}], band:{a,b,from}, big:{value,dec,unit,label,carry}}` — 대표 계열이 그려지고 큰 숫자가 굴러 올라옴.
-- **B 초록 타일형**(CW44식) `tiles:["%","₩",...]` · **C 짙은 초록 전면** · **D 큰 숫자형** `big:{value,dec,unit}` · **E 흰 바탕 · 아래 띠**(Kick-off식).
+- **B 초록 타일형**(CW44식) `tiles:["%","₩",...]` · **C 짙은 초록 전면** · **D 큰 숫자형** `big:{value,dec,unit}` · **E 흰 바탕 · 아래 띠**(Kick-off식). **F 겹친 판**(13판, `style/parts/r_xcover.js`, 칸은 「13판 그림 틀」 표, 목업 V414).
 - **A · D · E 뒤 층**(5판) : Kick-off 1쪽 타일 12개가 처음부터 뒤에 투명도 11% · 흐림으로 깔려 앞 그래프보다 느리게 떠다님(움직임 줄이기 · `?still` 이면 멈춤). 끄려면 `backdrop:false`. 타일 그림은 비공개 `style/brand/kick/`(없으면 층 없이 그림).
 
 ### 마지막 장 `end`(5판) — 칸 없음 `{"kind":"end"}`
@@ -181,6 +181,14 @@
 | `isogrow` 등각 선과 면 | 있던 것 = 선, 새것 = 면, 옆 값 막대 | `blds[{kind,x,y,w,d,h,add,n,t}]`, `old{t,s}`, `added{t,s}`, `bars{t,unit,max,rows[{t,v,add}],note}`, `legend[2]`, `impl[2]` | 건물(hall) 6 | V404 |
 | `nestsq` 겹친 정사각 | 넓이 = 값, 병목 겹, 옆 막대 | `levels[{name,val,v}]`, `neckAt`, `neck`, `neck2`, `trackTitle`, `track[{name,c,v}]`(없으면 옆 막대 끔), `impl[2]` | 겹 3~5 | V405 |
 | `part` 배치 `map` 장면 지도 간지 | 흰 바탕, 덱 대표 그림을 줄여 이번 장 구간만 초록 | `fig{kind:'plantline',units}`(또는 `meta.chapfig`), `segs[{t,units}]`, `seg` | 구간 5 | V406 |
+| `xsband` S 자 띠 흐름 | 위 줄 왼→오, 반원, 아래 줄 오→왼, 단계 원은 주체 색 | `steps[{who,tone,title,text,value}]`, `endText`, `impl[2]` | 단계 4~6 | V407 |
+| `xzones` 3구역 조건 | 점선 상자 3칸을 흐름선이 거쳐 목표로, 못 갖춘 칸만 칠함, 아이콘은 꾸밈 면 | `zones[{tag,title,icon,lines,ok,okText}]`, `inputs[{zone,t,s,blocked}]`, `goal{tag,t,s}`, `impl` | 구역 3 | V408 |
+| `xunfold` 띠에서 풀어내림 | 100% 한 줄 띠의 작은 칸 묶음을 장 폭 띠로 키움, 견줄 두 칸 차이 | `items[{n,v,c,sub}]`, `open`, `openLabel`, `topTitle`, `unit`, `dec`, `pair`, `pairText`, `legend` | 항목 8 | V409 |
+| `xscale` 크기 비교 줌 | 둥근 판 격자, 칸 하나, 가장 작은 자리를 사다리꼴로 이음, 격자 칸은 꾸밈 면 | `objs[{name,dim,sub}]`, `ratios[2]`, `count`, `impl` | 대상 3 | V410 |
+| `xexplode` 반투명 분해도 | 판을 띄운 층마다 꺾인 지시선, 옆에 두 방식 비교, 판은 꾸밈 면 | `labels[{t,s,ref,xy,y,hi}]`, `stackNote`, `compare[{who,how,kind,s,note}]`, `dies` | 이름표 4, 비교 2 | V411 |
+| `xfan` 병목 리본 부채 | 한 길목에서 굵기 = 값인 리본이 퍼짐, 받는 나라 옅게, 지도 면은 꾸밈 | `view{lon,lat}`, `at`, `atText[2]`, `total`, `maxW`, `tint`, `ribbons[{v,t,s,tone,path,lab}]`, `chips[{c,t,dx,dy}]`, `impl[2]` | 리본 2~4, 칩 4 | V412 |
+| `xstepmap` 지도 위 단계 경로 | 지난 구간 초록, 지금 구간, 막힌 곳 카드 | `geo{region,margin}`, `legs[{t,at,path}]`, `now`, `blocked`, `paint`, `tags`, `card{tag,title,sub,at,w,items}` | 단계 3~5, 칩 4 | V413 |
+| `cover` `style` F 겹친 판 표지 | 왼쪽 제목 2줄, 오른쪽 흰 판 두 장(대표 숫자 선 그래프, 덱 차례) | `title[2]`, `sub`, `kicker`, `session`, `date`, `chartTitle`, `series[{v}]`, `ticks`, `big`, `partsTitle`, `parts` | 묶음 3~5 | V414 |
 
 ### 장 넘김 `transition`(장 칸) — panel · circle · blocks · tear
 그 장으로 넘어올 때 색 판 두 장 밀기 · 원이 덮었다 줄기 · 계단 블록 · 종이 찢긴 가장자리로 덮기(목업 V146~V149). 장(章)이 바뀌는 곳에만, 덱 하나에 3~4번까지. 움직임 줄이기 · `?still` 에서는 바로 넘어감.

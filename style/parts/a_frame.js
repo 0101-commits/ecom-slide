@@ -42,7 +42,7 @@ function backdrop(el, s) { var A = art(), C0 = A && A.cover; if (s.backdrop === 
   C0.tiles.forEach(function (t, i) { var b = t.b; h.H('i', null, '<img alt="" src="' + t.src + '">', inner, 'left:' + (p.x + b[0] * f) + 'px;top:' + (p.y + b[1] * f) + 'px;width:' + ((b[2] - b[0]) * f) + 'px;--d:' + (9 + (i % 4) * 1.6) + 's;--dl:' + (-i * .9) + 's;--dx:' + (i % 2 ? 6 : -6) + 'px') });
   el.insertBefore(kt, el.firstChild) }
 ECOM.parts.cover = function (el, s, ctx) { var st = String(s.style || (ctx.deck.meta && ctx.deck.meta.cover) || 'A').toUpperCase(); el.classList.add('cv-' + st.toLowerCase());
-  ({ A: coverA, B: coverB, C: coverC, D: coverD, E: coverE }[st] || coverA)(el, s, ctx); if (/^[ADE]$/.test(st)) backdrop(el, s) };
+  ({ A: coverA, B: coverB, C: coverC, D: coverD, E: coverE }[st] || (ECOM.covers && ECOM.covers[st]) || coverA)(el, s, ctx);  /* 13판 : F = r_xcover.js */ if (/^[ADE]$/.test(st)) backdrop(el, s) };
 /* 마지막 장(end) : Kick-off 21쪽을 부품 11개로 — 판 테두리 그리기 → 판 안 아이콘 4 → 타일 6(작게 밀려 들어옴) → 문구 → 로고 · 쪽 번호.
    흔들림 · 흐림 · 회전 없음. 본문 맨 끝(토의 · 추후 분석 뒤) 한 장, 부록은 그 뒤 고리로. 그림이 없으면 문구만 */
 ECOM.parts.end = function (el, s, ctx) { var A = art() && art().end, foot = '<div class="lg" data-at="1900" data-fx="fade">' + ECOM.logo(false) + '<span>' + esc(ctx.page) + '</span></div>';
