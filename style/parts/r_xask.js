@@ -1,7 +1,7 @@
 /* xask(정식 부품) — 예상 반론 문답 판. 청자가 「왜 X가 아니라 Y인가」를 물을 만한 판단 근처에 둔다(1권 S16).
    위 = 청자가 물을 물음, 가운데 = 두 후보를 같은 잣대로 견줌(영역 둘), 아래 진한 띠 = 답 한 문장. 빈 후보는 점선 빈 칸으로 「없음」을 그림.
    q  물음 한 줄   qTag  물음 머리말(기본 「예상 물음」)   a  답 한 문장   aTag  답 머리말(기본 「답」)
-   sides[2]{t, s, tone:'off'|'hit', rows[1~3]{n, s, none}, res}  후보 둘(hit = 답이 가리키는 쪽, 갈색), rows[].none = 점선 빈 칸, res = 결과 알약 */
+   sides[2]{t, s, tone:'off'|'hit', rows[2~3]{n, s, none}, res}  후보 둘(hit = 답이 가리키는 쪽, 갈색), rows[].none = 점선 빈 칸, res = 결과 알약 */
 (function () {
   var h = ECOM.h, C = ECOM.C, E = h.E, T = h.T;
   function pill(g, x, y, s, bg, fg, fs) { fs = fs || 16; var w = h.textW(s, fs, true) + 24;

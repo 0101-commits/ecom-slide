@@ -2,7 +2,7 @@
    왼쪽 = 지난 글의 판단(원래 문장 번호 그대로), 오른쪽 = 그 뒤 실제 + 비교쌍 + 판정 꼬리표(맞음, 진행 중, 빗나감), 가운데 = 줄마다 이음선. 아래 진한 띠 = 이번 판단.
    화면 고정 말 = 판정 「맞음, 진행 중, 빗나감」.
    then{d, t}  지난 글 날짜와 이름   now{d, t}  지금 날짜와 이름
-   rows[1~3]{no, was, is, pair, st:'hit'|'going'|'miss'}  no 문장 번호, was 지난 판단, is 그 뒤 실제, pair 비교쌍(예 「49 → 53」), st 판정
+   rows[2~3]{no, was, is, pair, st:'hit'|'going'|'miss'}  no 문장 번호, was 지난 판단, is 그 뒤 실제, pair 비교쌍(예 「49 → 53」), st 판정
    impl  이번 판단 한 줄   implTag  띠 오른쪽 꼬리표   implLabel  띠 머리말(기본 「이번 판단」) */
 (function () {
   var h = ECOM.h, C = ECOM.C, E = h.E, T = h.T;

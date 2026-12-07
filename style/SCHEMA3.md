@@ -195,6 +195,12 @@
 | `xclose` 닫기 판 | 사실(작은 원 → 큰 원), 점선 경계, 판단 한 문장과 추정 꼬리표, 만약과 그러면 | `facts{t,rows[{n,s,v}]}`, `judge{t,why,tag}`, `ifs{t,rows[{c,r}]}` | 사실 2~3, 조건 전망 2 | V418 |
 | `xafter` 지난 판단과 그 뒤 실제 | 왼쪽 지난 문장 번호, 오른쪽 실제와 비교쌍과 판정, 아래 이번 판단 띠 | `then{d,t}`, `now{d,t}`, `rows[{no,was,is,pair,st}]`, `impl`, `implTag`, `implLabel` | 판단 줄 3 | V419 |
 | `xhist` 두 줄 내력 사슬 | 줄마다 마디(연도, 비교쌍 칩), 두 줄 사이 번짐 화살, 아래 줄 끝 = 지금 사건 | `lanes[2]{n,s,nodes[{y,t,pair,s,now}]}`, `jump{from,to,t}` | 내력 줄 2, 마디 5 | V420 |
+| `xtub` 그릇과 흐름(욕조) | 탱크 수위 두 시점, 수도꼭지, 물높이와 탈이 나는 선, 배수구, 오른쪽 읽는 법 세 줄 | `tank{t,a,b,al,bl,s}`, `tap{t,s}`, `level{t,line}`, `drain{t,s}`, `rows[{n,s}]`, `readTitle`, `impl` | 읽는 법 줄 3 | V421 |
+| `xbook` 한 사람의 가계부 | 수입과 지출 막대, 넘친 칸, 대출 잔액 덩어리, 통장에서 대출로 가는 화살, 그 뒤 | `scale`, `unit`, `inc{v,t,real,l}`, `out{v,t,real,l,int,intT}`, `debt{t,v,vs,add,r0,r1,real,rateLabel}`, `bank{t,v,real,card}`, `move{t,then[]}`, `gapT`, `thenLabel` | 그 뒤 줄 3 | V422 |
+| `xloan` 집 대출로 본 기한의 이익 | 위 줄 만기 띠와 끊는 사유, 아래 줄 눈금과 한도선, 연쇄 조항 사슬 | `home{t,s,right,years,unit,cuts[{at,t,s,s2}]}`, `link`, `firm{t,s,max,step,unit,limit,limitT,over,pts[{v,l,t}]}`, `chain[]`, `chainLabel`, `fix`, `fixLabel` | 끊는 사유 2, 시점 2, 사슬 3 | V423 |
+| `xshop` 식당 장부 폭포 | 왼쪽 폭포(매상 → 빠지는 돈 → 남는 돈), 오른쪽 남는 돈을 펼친 폭포 | `L[{shop,firm,v,kind,s}]`, `R[{shop,firm,v,kind,s}]`, `zoomT`, `formula`, `sideA`, `sideB` | 막대 3 + 3 | V424 |
+| `xpedal` 양발운전 | 페달 둘과 이름표, 오른쪽 브레이크에서 발을 못 떼는 까닭 막대와 칩 | `acc{t,s,s2,d,d2}`, `brk{t,s,s2,d,d2}`, `both`, `why`, `unit`, `bars[{y,v,l,r}]`, `own`, `becauseLabel` | 막대 3 | V425 |
+| `xspice` 매운맛 단계 | 위 띠 제도 셋의 맵기, 가운데 단계 계단, 오른쪽 한 사람 예시 막대 | `taste[{n,t,lv}]`, `steps[{d,rate,cut,s}]`, `rateLabel`, `cutLabel`, `ex{t,s,unit,a{l,v},b{l,v}}` | 제도 3, 단계 3 | V426 |
 
 ### 장 넘김 `transition`(장 칸) — panel · circle · blocks · tear
 그 장으로 넘어올 때 색 판 두 장 밀기 · 원이 덮었다 줄기 · 계단 블록 · 종이 찢긴 가장자리로 덮기(목업 V146~V149). 장(章)이 바뀌는 곳에만, 덱 하나에 3~4번까지. 움직임 줄이기 · `?still` 에서는 바로 넘어감.

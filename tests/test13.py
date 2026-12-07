@@ -83,6 +83,9 @@ over = {"kind": "xask", "eyebrow": {"group": G, "topic": "t"}, "head": "x", "q":
 check(any(x["item"] == "칸 한도" and "후보 줄 4" in x["msg"] for x in lint_of(over)), "xask 후보 줄 4개 → 칸 한도(안쪽 목록 한도)")
 over2 = {"kind": "xhist", "eyebrow": {"group": G, "topic": "t"}, "head": "x", "lanes": [{"n": "a", "nodes": [{"y": "1", "t": "t"}] * 6}, {"n": "b", "nodes": [{"y": "1", "t": "t"}]}]}
 check(any(x["item"] == "칸 한도" and "마디 6" in x["msg"] for x in lint_of(over2)), "xhist 마디 6개 → 칸 한도")
+mt = {"kind": "xpedal", "eyebrow": {"group": G, "topic": "t"}, "head": "x", "acc": {"t": "액셀"}, "brk": {"t": "브레이크 = 국채 매입"}, "bars": [{"y": "a", "v": 1, "l": "1", "r": "1"}]}
+r = lint_of(mt)
+check(any(x["item"] == "비유 이름표" and "acc.t" in x["msg"] for x in r) and not any(x["item"] == "비유 이름표" and "brk.t" in x["msg"] for x in r), "비유 이름표에 「=」 없으면 확인할 것, 있으면 안 걸림")
 
 print("헤드 점검")
 deck = {"slides": [sl(G, "가", "환율이 1,450원까지 올랐고, 수입 물가는 3% 늘었음", "구조"), sl(G, "나", "환율이 1,450원까지 오르자 수입 물가가 3% 늘어남", "구조")]}

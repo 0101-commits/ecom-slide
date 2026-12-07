@@ -30,7 +30,7 @@
    "q": "전체 중 얼마인가",
    "draw": "쌓은 막대, 도넛, 100칸",
    "mockups": 35,
-   "mockups_any": 38,
+   "mockups_any": 39,
    "blocks": [
     "section",
     "bars",
@@ -54,7 +54,7 @@
    "q": "바꾸기 전과 후",
    "draw": "가운데 축 비교",
    "mockups": 27,
-   "mockups_any": 36,
+   "mockups_any": 38,
    "blocks": [
     "compare",
     "versus"
@@ -78,7 +78,7 @@
    "q": "어떤 순서로 진행되나",
    "draw": "차례 화살",
    "mockups": 9,
-   "mockups_any": 12,
+   "mockups_any": 13,
    "blocks": [
     "steps"
    ]
@@ -89,7 +89,7 @@
    "q": "무엇이 무엇을 일으키나",
    "draw": "상자 + 직각 연결선",
    "mockups": 37,
-   "mockups_any": 42,
+   "mockups_any": 43,
    "blocks": [
     "nodes"
    ]
@@ -167,7 +167,7 @@
    "q": "익숙한 단위로 몇 개인가",
    "draw": "그림 단위",
    "mockups": 15,
-   "mockups_any": 19,
+   "mockups_any": 20,
    "blocks": [
     "pict"
    ]
@@ -177,8 +177,8 @@
    "name": "정의, 구성 요소",
    "q": "무엇으로 나뉘나",
    "draw": "카드 열",
-   "mockups": 16,
-   "mockups_any": 16,
+   "mockups": 22,
+   "mockups_any": 22,
    "blocks": [
     "cards",
     "tiles"
@@ -1045,6 +1045,30 @@
   "xhist": [
    "event",
    "cause"
+  ],
+  "xtub": [
+   "define",
+   "cause"
+  ],
+  "xbook": [
+   "define",
+   "scale"
+  ],
+  "xloan": [
+   "define",
+   "pair"
+  ],
+  "xshop": [
+   "define",
+   "share"
+  ],
+  "xpedal": [
+   "define",
+   "pair"
+  ],
+  "xspice": [
+   "define",
+   "proc"
   ]
  }
 }

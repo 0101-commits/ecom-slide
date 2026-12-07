@@ -859,13 +859,21 @@ LIMITS13 = {
     "xunfold": [("items", 1, 8, "항목")],
     "xsband": [("steps", 4, 6, "단계")],
     "xscale": [("objs", 3, 3, "대상")],
-    "xopen": [("group.items", 1, 5, "겨눈 항목")],
+    "xopen": [("group.items", 2, 5, "겨눈 항목")],
     "xloop": [("stops", 3, 3, "정거장"), ("gaps", 0, 2, "기간 글"), ("side.calc", 0, 3, "계산 줄")],
-    "xask": [("sides", 2, 2, "후보"), ("sides[].rows", 1, 3, "후보 줄")],
+    "xask": [("sides", 2, 2, "후보"), ("sides[].rows", 2, 3, "후보 줄")],
     "xclose": [("facts.rows", 2, 3, "사실"), ("ifs.rows", 1, 2, "조건 전망")],
-    "xafter": [("rows", 1, 3, "판단 줄")],
-    "xhist": [("lanes", 2, 2, "내력 줄"), ("lanes[].nodes", 1, 5, "마디")],
+    "xafter": [("rows", 2, 3, "판단 줄")],
+    "xhist": [("lanes", 2, 2, "내력 줄"), ("lanes[].nodes", 2, 5, "마디")],
+    "xtub": [("rows", 3, 3, "읽는 법 줄")],
+    "xbook": [("move.then", 2, 3, "그 뒤 줄")],
+    "xloan": [("home.cuts", 1, 2, "끊는 사유"), ("firm.pts", 2, 2, "시점"), ("chain", 2, 3, "사슬 칸")],
+    "xshop": [("L", 3, 3, "왼쪽 폭포 막대"), ("R", 3, 3, "오른쪽 폭포 막대")],
+    "xpedal": [("bars", 2, 3, "막대")],
+    "xspice": [("taste", 3, 3, "제도"), ("steps", 3, 3, "단계")],
 }
+# 13판 비유 그림의 이름표 칸 — 「비유 = 표준 용어」 꼴이어야 함(1권 S13). 꼴이 아니면 「확인할 것」
+META_TAGS13 = {"xtub": ["tank.t", "level.t", "drain.t"], "xbook": ["debt.t", "bank.t", "move.t"], "xpedal": ["acc.t", "brk.t"], "xloan": ["home.right"]}
 
 
 def _pick(s, key):
@@ -954,6 +962,12 @@ def lint3(deck, lib, extra=None):
             n = len(_pick(s, key))
             if not lo <= n <= hi:
                 add(i, "칸 한도", "고칠 것", f"{k} {nm} {n}개 — {lo}~{hi}개")
+        for path in META_TAGS13.get(k, []):
+            cur = s
+            for kk in path.split("."):
+                cur = cur.get(kk) if isinstance(cur, dict) else None
+            if isinstance(cur, str) and "=" not in cur:
+                add(i, "비유 이름표", "확인할 것", f"{k} {path} 「{cur[:20]}」 — 「비유 = 표준 용어」 꼴로(1권 S13)")
         if k in ("cover", "part", "end"):
             continue
         if (s.get("frame") or (deck.get("meta") or {}).get("frame")) == "bento":  # 벤토 틀 : 제목 2줄 + 부제목

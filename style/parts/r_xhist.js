@@ -1,6 +1,6 @@
 /* xhist(정식 부품) — 두 줄 내력 사슬 + 비교쌍 칩. 원인 사슬 마디마다 연도와 숫자 비교쌍을 박고, 다른 나라(주체) 내력으로 번지는 화살을 그림.
    위 줄 = 첫 줄 내력, 아래 줄 = 번진 줄 내력, 두 줄 사이 꺾인 화살 = 번짐, 아래 줄 끝 = 지금 사건(갈색 칸).
-   lanes[2]{n, s, nodes[1~5]{y, t, pair, s, now}}  줄 이름 n, 보조 s, 마디(연도 y, 제목 t, 비교쌍 pair, 설명 s, now = 지금 사건)
+   lanes[2]{n, s, nodes[2~5]{y, t, pair, s, now}}  줄 이름 n, 보조 s, 마디(연도 y, 제목 t, 비교쌍 pair, 설명 s, now = 지금 사건)
    jump{from, to, t}  번짐 화살(윗줄 from번 마디 → 아랫줄 to번 마디, t = 화살 글) */
 (function () {
   var h = ECOM.h, C = ECOM.C, E = h.E, T = h.T;

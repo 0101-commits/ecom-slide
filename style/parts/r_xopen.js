@@ -2,7 +2,7 @@
    아래 진한 띠 = 이 장이 남기는 물음(다음 장이 받음). 열기 장에서 「오늘 볼 순서」 목록 대신 쓴다(1권 S04).
    date  사건 날짜 도장   who  발표 주체 칩   event  사건 한 줄(26px, 2~3줄)
    quote{t, label}  원문 한 구절과 머리말(없으면 칸을 안 그림, label 기본 「원문」)
-   parent{t, s}  겨눈 대상의 위 단계(상자 하나)   group{t, tag, items[{n, s}], foot}  겨눈 묶음(점선 상자, 항목 1~5)
+   parent{t, s}  겨눈 대상의 위 단계(상자 하나)   group{t, tag, items[{n, s}], foot}  겨눈 묶음(점선 상자, 항목 2~5)
    next  남기는 물음 한 줄(없으면 띠를 안 그림)   nextTag  띠 머리말(기본 「다음 물음」) */
 (function () {
   var h = ECOM.h, C = ECOM.C, E = h.E, T = h.T;
