@@ -851,7 +851,7 @@ LIMITS13 = {
     "isogrow": [("blds|kind=hall", 0, 6, "건물")],
     "nestsq": [("levels", 3, 5, "겹")],
     "part": [("segs", 0, 5, "장면 지도 구간")],
-    "xstepmap": [("legs", 3, 5, "단계"), ("card.items", 0, 4, "칩")],
+    "xstepmap": [("legs", 3, 5, "단계"), ("card.items", 2, 4, "칩")],
     "xfan": [("ribbons", 2, 4, "리본"), ("chips", 0, 4, "칩")],
     "cover:F": [("parts", 3, 5, "표지 묶음")],
     "xzones": [("zones", 3, 3, "구역")],
@@ -935,6 +935,8 @@ def lint3(deck, lib, extra=None):
             add(i, "간지 기본", "확인할 것", "13판 기본 간지 = 장면 지도 — 대표 그림(fig 또는 meta.chapfig)과 구간(segs, seg)을 채우면 장면 지도, 없으면 글 간지로 나옴")
         kl = "cover:" + str(s.get("style") or m.get("cover") or "") if k == "cover" else k
         for key, lo, hi, nm in LIMITS13.get(kl, []):
+            if "." in key and not isinstance(s.get(key.split(".")[0]), dict):
+                continue  # 넣지 않은 칸(card 등) 안의 한도는 안 셈
             n = len(_pick(s, key))
             if not lo <= n <= hi:
                 add(i, "칸 한도", "고칠 것", f"{k} {nm} {n}개 — {lo}~{hi}개")

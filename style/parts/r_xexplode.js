@@ -1,7 +1,7 @@
 /* xexplode(정식 부품) — 반투명 분리 분해도. 등각 판을 위아래로 띄워 층을 보이고, 판 사이 채움층만 반투명 초록, 수직 기둥은 판 사이 틈에서 보이는 짧은 기둥.
    왼쪽 이름표에서 한 번 꺾인 지시선. 오른쪽 = 같은 층을 옆에서 본 두 방식 비교. 판, 기둥 면은 꾸밈(data-ok, 뜻 표시 점검에서 뺌).
    dies  띄워 그릴 판 수(2~5, 없으면 4)   stackNote  쌓은 판 오른쪽 위 작은 글
-   labels[{t, s, ref:['die'|'fill'|'tsv'|'base', 번호], xy[가로, 깊이], y, hi}]  이름표 4까지(ref = 가리킬 층, die 번호는 1부터, y = 이름표 높이)
+   labels[{t, s, ref:['die'|'fill'|'tsv'|'base', 번호], xy[가로, 깊이], y, hi}]  이름표 4까지(ref = 가리킬 층, die 번호는 1부터, 판 수보다 크면 맨 위 판, y = 이름표 높이)
    compare[{who, how, kind:'wrap|film', s[], note}]  비교 2칸(wrap = 판 사이와 옆면을 채움, film = 판 사이에만 얇은 막) */
 (function () {
   var h = ECOM.h, C = ECOM.C, E = h.E, T = h.T, CO = Math.cos(Math.PI / 6), SI = 0.5;
@@ -35,7 +35,7 @@
     }
     /* 이름표: 왼쪽, 한 번 꺾인 지시선 */
     (s.labels || []).slice(0, 4).forEach(function (L, i) {
-      var g = h.at(svg, 1700 + i * 200, { 'data-fx': 'fade', 'data-ms': 320 }), zz = L.ref[0] === 'die' ? Z[L.ref[1]][1] + dieH / 2 : L.ref[0] === 'fill' ? FZ[L.ref[1]] : L.ref[0] === 'tsv' ? Z[0][2] + gap * 0.55 : 0.2, tp = P(L.xy[0], L.xy[1], zz), ly = L.y;
+      var g = h.at(svg, 1700 + i * 200, { 'data-fx': 'fade', 'data-ms': 320 }), zz = L.ref[0] === 'die' ? Z[Math.min(L.ref[1], Z.length - 1)][1] + dieH / 2 : L.ref[0] === 'fill' ? FZ[Math.min(L.ref[1], FZ.length - 1)] : L.ref[0] === 'tsv' ? Z[0][2] + gap * 0.55 : 0.2, tp = P(L.xy[0], L.xy[1], zz), ly = L.y;
       E('path', { d: 'M196 ' + ly + ' H' + (tp[0] - 34) + ' L' + tp[0] + ' ' + tp[1], fill: 'none', stroke: C.sub, 'stroke-width': 1.5 }, g);
       E('circle', { cx: tp[0], cy: tp[1], r: 4, fill: C.ink }, g);
       T(g, 0, ly - 4, L.t, { 'font-size': 18, 'font-weight': 800, fill: L.hi ? C.main : C.ink });

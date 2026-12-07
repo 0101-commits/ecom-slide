@@ -22,7 +22,7 @@ description: ECOM 경제 스터디 발표를 HTML 파일 하나로 만든다(13�
 - 자료: PC 폴더 경로를 주면 `sessions/<회차>/자료/` 로 복사. 웹 Code 탭이면 작업 저장소에 미리 올려 둔 것만.
 
 ## 2. 질문 카드(AskUserQuestion 한 번, 4문항 — 매 회차 반드시)
-- ECOM 회차: 본문 장 수(20~24, 25~30, 31~36) / 표지 5종(`preview` 로 A 주제 그래픽, B 초록 타일, C 짙은 초록 전면, D 큰 숫자, E 흰 바탕 아래 띠) / 깊이(입문, 실무) / 토의 질문 수(2, 3). 답은 `meta.length`, `meta.cover`, `meta.depth`, `meta.questions`.
+- ECOM 회차: 본문 장 수(20~24, 25~30, 31~36) / 표지 6종(`preview` 로 A 주제 그래픽, B 초록 타일, C 짙은 초록 전면, D 큰 숫자, E 흰 바탕 아래 띠, F 겹친 판) / 깊이(입문, 실무) / 토의 질문 수(2, 3). 답은 `meta.length`, `meta.cover`, `meta.depth`, `meta.questions`.
 - 새 주제(ECOM 회차 아님): 목적과 독자(보고, 설명, 제안, 결정, 교육 + 읽는 사람) / 틀(ECOM, 벤토 = `meta.frame`) / 주제 팩(`ecs.py packs <팩>`) / 본문 장 수. 답은 `meta.purpose`, `meta.reader`, `meta.frame`, `meta.pack`, `meta.length`.
 
 ## 3. 사실표 — 작성하는 날의 최신 숫자, 열쇠 없이

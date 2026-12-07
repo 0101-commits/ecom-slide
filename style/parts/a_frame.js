@@ -1,4 +1,4 @@
-/* 표지 5종(cover style A~E) · 간지(part) */
+/* 표지 6종(cover style A~E, F 는 r_xcover.js), 간지(part) */
 (function () {
 'use strict';
 var h = ECOM.h, C = ECOM.C, E = h.E, T = h.T, esc = h.esc, md = h.md;

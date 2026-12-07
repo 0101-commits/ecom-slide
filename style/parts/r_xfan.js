@@ -11,8 +11,9 @@
     var cl = (V.lon[0] + V.lon[1]) / 2, a = G.project(V.lon[0], (V.lat[0] + V.lat[1]) / 2), b = G.project(V.lon[1], (V.lat[0] + V.lat[1]) / 2), c0 = G.project(cl, V.lat[1]), c1 = G.project(cl, V.lat[0]);
     var k = Math.min(1168 / (b[0] - a[0]), 512 / (c1[1] - c0[1])), tx = 584 - (a[0] + b[0]) / 2 * k, ty = 256 - (c0[1] + c1[1]) / 2 * k;
     function P(q) { var p = G.project(q[0], q[1]); return [p[0] * k + tx, p[1] * k + ty] }
-    var cp = E('clipPath', { id: 'xfanclip' }, E('defs', {}, svg)); E('rect', { x: 0, y: 0, width: 1168, height: 512 }, cp);
-    var gm = E('g', { 'clip-path': 'url(#xfanclip)', 'data-ok': 1, 'data-at': 0, 'data-fx': 'fade', 'data-ms': 600 }, svg);
+    var cid = 'xfanclip' + (ECOM.xfanN = (ECOM.xfanN || 0) + 1);   /* 한 덱에 여럿이어도 id 가 겹치지 않게 */
+    var cp = E('clipPath', { id: cid }, E('defs', {}, svg)); E('rect', { x: 0, y: 0, width: 1168, height: 512 }, cp);
+    var gm = E('g', { 'clip-path': 'url(#' + cid + ')', 'data-ok': 1, 'data-at': 0, 'data-fx': 'fade', 'data-ms': 600 }, svg);
     var gt = E('g', { transform: 'translate(' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ') scale(' + k.toFixed(4) + ')' }, gm);
     E('path', { d: G.land, fill: '#EDF1EF', stroke: '#FFFFFF', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }, gt);
     (s.tint || []).forEach(function (iso) { if (G.countries[iso]) E('path', { d: G.countries[iso], fill: C.g08, stroke: '#FFFFFF', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }, gt) });

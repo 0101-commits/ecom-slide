@@ -187,7 +187,7 @@
 | `xscale` 크기 비교 줌 | 둥근 판 격자, 칸 하나, 가장 작은 자리를 사다리꼴로 이음, 격자 칸은 꾸밈 면 | `objs[{name,dim,sub}]`, `ratios[2]`, `count`, `impl` | 대상 3 | V410 |
 | `xexplode` 반투명 분해도 | 판을 띄운 층마다 꺾인 지시선, 옆에 두 방식 비교, 판은 꾸밈 면 | `labels[{t,s,ref,xy,y,hi}]`, `stackNote`, `compare[{who,how,kind,s,note}]`, `dies` | 이름표 4, 비교 2 | V411 |
 | `xfan` 병목 리본 부채 | 한 길목에서 굵기 = 값인 리본이 퍼짐, 받는 나라 옅게, 지도 면은 꾸밈 | `view{lon,lat}`, `at`, `atText[2]`, `total`, `maxW`, `tint`, `ribbons[{v,t,s,tone,path,lab}]`, `chips[{c,t,dx,dy}]`, `impl[2]` | 리본 2~4, 칩 4 | V412 |
-| `xstepmap` 지도 위 단계 경로 | 지난 구간 초록, 지금 구간, 막힌 곳 카드 | `geo{region,margin}`, `legs[{t,at,path}]`, `now`, `blocked`, `paint`, `tags`, `card{tag,title,sub,at,w,items}` | 단계 3~5, 칩 4 | V413 |
+| `xstepmap` 지도 위 단계 경로 | 지난 구간 초록, 지금 구간, 막힌 곳 카드 | `geo{region,margin}`, `legs[{t,at,path}]`, `now`, `blocked`, `paint`, `tags`, `card{tag,title,sub,at,w,items}` | 단계 3~5, 칩 2~4(카드 있을 때) | V413 |
 | `cover` `style` F 겹친 판 표지 | 왼쪽 제목 2줄, 오른쪽 흰 판 두 장(대표 숫자 선 그래프, 덱 차례) | `title[2]`, `sub`, `kicker`, `session`, `date`, `chartTitle`, `series[{v}]`, `ticks`, `big`, `partsTitle`, `parts` | 묶음 3~5 | V414 |
 
 ### 장 넘김 `transition`(장 칸) — panel · circle · blocks · tear

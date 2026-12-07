@@ -22,9 +22,14 @@
     if (L.length) {
       var lv = L[nk], sd = S0 * Math.sqrt(lv.v / vmax), gb = h.at(svg, L.length * 380 + 100, { 'data-fx': 'pop', 'data-ms': 360 });
       E('rect', { x: X0 + 1.5, y: Y0 - sd + 1.5, width: sd - 3, height: sd - 3, fill: 'none', stroke: C.dark, 'stroke-width': 3, 'data-keep': 1 }, gb);
-      E('path', { d: 'M' + (X0 + sd + 6) + ' ' + (Y0 - sd / 2) + ' H' + (X0 + sd + 18), fill: 'none', stroke: nc, 'stroke-width': 1.5 }, gb);
-      T(gb, X0 + sd + 24, Y0 - sd / 2 - 4, s.neck || '', { 'font-size': 16, 'font-weight': 700, fill: nc });
-      if (s.neck2) T(gb, X0 + sd + 24, Y0 - sd / 2 + 18, s.neck2, { 'font-size': 16, fill: nc });
+      /* 이름표가 바깥 겹 테두리에 걸치면 그 테두리 밖으로 옮김 */
+      var lw = Math.max(h.textW(s.neck || '', 16, true), s.neck2 ? h.textW(s.neck2, 16) : 0), lx = X0 + sd + 24;
+      for (var j = nk - 1; j >= 0; j--) { var ej = X0 + S0 * Math.sqrt(L[j].v / vmax); if (lx < ej && lx + lw > ej - 8) lx = ej + 24 }
+      nc = C.ink;   /* 이름표가 놓인 겹의 글 색(모든 겹 밖이면 먹색) */
+      for (var r = 0; r < L.length; r++) if (X0 + S0 * Math.sqrt(L[r].v / vmax) > lx + lw) nc = ink[r];
+      E('path', { d: 'M' + (X0 + sd + 6) + ' ' + (Y0 - sd / 2) + ' H' + (lx - 6), fill: 'none', stroke: nc, 'stroke-width': 1.5 }, gb);
+      T(gb, lx, Y0 - sd / 2 - 4, s.neck || '', { 'font-size': 16, 'font-weight': 700, fill: nc });
+      if (s.neck2) T(gb, lx, Y0 - sd / 2 + 18, s.neck2, { 'font-size': 16, fill: nc });
     }
     /* 오른쪽: 1달러 따라가기 */
     var X1 = 560, gr = h.at(svg, L.length * 380 + 200, { 'data-fx': 'fade', 'data-ms': 360 });
