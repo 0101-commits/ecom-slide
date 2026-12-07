@@ -1,4 +1,5 @@
-/* p_chapter.js — 간지(part) 새 배치 6가지. a_frame.js 의 part 가 s.layout 이 있으면 ECOM.chapter 를 부름(default 는 기존 그림).
+/* p_chapter.js — 간지(part) 배치. 13판 기본 = map(장면 지도, 흰 바탕, 아래 map 함수): a_frame.js 의 part 가 layout 이 없어도 대표 그림과 구간이 있으면 map 으로 부름.
+   그 밖 6가지(chip, num, giant, strike, ruler, dots, 장 전체 짙은 바탕)는 layout 으로 고를 때만. default = 글 간지.
    칸(공통): no · name · desc · parts[이름] · idx   배치별:
    chip   : items[3] 「이 장에서 볼 것」                      (밝은 연초록 바탕 기본 · deep 가능)
    num    : parts · idx 로 장 순서 띠                           (흰 바탕 기본 · deep 가능)

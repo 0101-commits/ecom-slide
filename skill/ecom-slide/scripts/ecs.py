@@ -923,6 +923,8 @@ def lint3(deck, lib, extra=None):
                 for mm in BARE_NUM.finditer(t2):
                     add(i, "단위 없는 숫자", "고칠 것", f"「{t[:40]}」의 {mm.group(1)}")
                     break
+        if k == "part" and not s.get("layout") and not ((s.get("fig") or m.get("chapfig")) and s.get("segs")):
+            add(i, "간지 기본", "확인할 것", "13판 기본 간지 = 장면 지도 — 대표 그림(fig 또는 meta.chapfig)과 구간(segs, seg)을 채우면 장면 지도, 없으면 글 간지로 나옴")
         for key, lo, hi, nm in LIMITS13.get(k, []):
             n = len(_pick(s, key))
             if not lo <= n <= hi:

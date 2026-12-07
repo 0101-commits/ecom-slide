@@ -57,6 +57,7 @@
 - 본문 맨 끝(토의 · 추후 분석 뒤) 한 장. 이 장에서 → 는 멈춤(부록은 위쪽 부록 탭 · O 장 목록). PDF 로 뽑으면 부록 뒤 맨 끝. 그림이 없으면 문구만(`text`).
 
 ### 간지 `part` — `no` · `name` · `desc` · `parts:[이름]` · `idx`
+- 13판 기본 = 장면 지도(`map`, 흰 바탕): `layout` 을 비워도 대표 그림(`fig` 또는 `meta.chapfig`)과 구간(`segs`)이 있으면 장면 지도로 그림. 둘 다 없으면 글 간지(`default`). 장 전체 짙은 바탕 6종은 `layout` 으로 고를 때만.
 
 ### `line` 주석 선 · 계단 차트(Kick-off 12쪽 · CW48 6장)
 `labels` · `series[{name,data,color('main'|'cmp'|…),step(기본 true),width,dash,end('미국 4.00%')}]` · `y{min,max,step,dec,unit,suf}` · `ticks[idx]`
@@ -155,7 +156,7 @@
 | `odo` 숫자판 | single · twin · tag · years | 큰 숫자 하나 · 두 값 · 그때와 지금 가격표 · 연도별 값 | V117~V122 |
 | `pile` 단위 쌓기 | bricks · grid · two | 양을 벽돌 · 100칸 · 덩어리 넓이로 | V123~V127 |
 | `pills` 알약 칩 | row · flip | 달마다 상태(기준 넘음/못 넘음) · 바뀜 하나 크게 | V128~V131 |
-| `part` 간지 | chip · num · giant · strike · ruler · dots | 장 넘김 간지(`ECOM.chapter`, `p_chapter.js`) | V132~V141 |
+| `part` 간지 | map(기본, 흰 바탕 장면 지도), 선택: chip, num, giant, strike, ruler, dots(장 전체 짙은 바탕) | 장 넘김 간지(`ECOM.chapter`, `p_chapter.js`) | V406, V132~V141 |
 | `label` 노랑 라벨 | term · facts | 용어 풀이 · 연혁 · 사실 3~4개 | V142~V145 |
 | `mapbadge` 지도 배지 | link · ring · cut · elbow | 나라 사이 관계 · 공급처 · 끊김(X) · 품목(`nodes` · `edges`) | V151~V159 |
 | `mapval` 지도 값 | badge · callout · radiate | 나라별 숫자 · 큰 값 말풍선 · 한 나라에서 뻗는 가지 | V160~V166 |

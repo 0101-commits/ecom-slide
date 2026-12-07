@@ -59,8 +59,9 @@ ECOM.parts.end = function (el, s, ctx) { var A = art() && art().end, foot = '<di
   (A.tiles || []).forEach(tile);
   if (A.motto) place(A.motto, 1650, 'wipe', 600);   /* 7판 : 마지막 장 움직임 약 ⅓ 짧게(사용자 「속도 조금만 빠르게」) */
   el.insertAdjacentHTML('beforeend', foot); el.setAttribute('aria-label', 'ECOM — Economic Connection Opportunity Momentum') };
-/* 간지 : {no:'PART 01', name, desc, parts:[이름], idx} */
-ECOM.parts.part = function (el, s, ctx) { if (s.layout && s.layout !== 'default' && ECOM.chapter) return ECOM.chapter(el, s, ctx); el.classList.add('pt');
+/* 간지 : {no:'PART 01', name, desc, parts:[이름], idx} — 13판 기본 = 장면 지도(layout 없이도 대표 그림과 구간이 있으면 map, p_chapter.js). 글 간지는 layout 'default' */
+ECOM.parts.part = function (el, s, ctx) { if (!s.layout && ECOM.chapterMapOk && ECOM.chapterMapOk(s, ctx)) return ECOM.chapter(el, Object.assign({}, s, { layout: 'map' }), ctx);
+  if (s.layout && s.layout !== 'default' && ECOM.chapter) return ECOM.chapter(el, s, ctx); el.classList.add('pt');
   el.innerHTML = '<div class="no mv">' + esc(s.no || '') + '</div><div class="nm mv">' + md(s.name || '') + '</div>' + (s.desc ? '<div class="ds mv">' + md(s.desc) + '</div>' : '')
     + (s.parts ? '<div class="pg">' + s.parts.map(function (p, i) { return '<div class="' + (i === s.idx ? 'on' : '') + '">' + esc(p) + '</div>' }).join('') + '</div>' : '') + ECOM.logo(false, 'lgw') };
 })();

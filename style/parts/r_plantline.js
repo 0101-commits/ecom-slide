@@ -139,7 +139,7 @@
       E('path', Object.assign({ d: d, fill: o ? C.g65 : '#FFFFFF' }, st(o)), g);
       if (o) E('rect', { x: x + w * 0.66, y: y + r, width: w * 0.34, height: hh - r, fill: C.main }, g);
     }
-    function R(o, x, y, w, hh, dark) { E('rect', Object.assign({ x: x, y: y, width: w, height: hh, fill: o ? (dark ? C.main : C.g65) : '#FFFFFF' }, st(o)), g) }
+    function R(o, x, y, w, hh, dark) { E('rect', Object.assign({ x: x, y: y, width: w, height: hh, 'data-keep': 1, fill: o ? (dark ? C.main : C.g65) : '#FFFFFF' }, st(o)), g) }
     var MONO = {
       ship: function (o, x) { E('path', Object.assign({ d: 'M' + (x + 18) + ' 392 H' + (x + 202) + ' L' + (x + 188) + ' 424 H' + (x + 34) + ' Z', fill: o ? C.g65 : '#FFFFFF' }, st(o)), g); R(o, x + 30, 344, 30, 48) },
       refinery: function (o, x) { V(o, x, 322, 96, 108, 10); V(o, x + 130, 64, 44, 366, 22); V(o, x + 214, 326, 34, 104, 12); V(o, x + 254, 326, 34, 104, 12) },
