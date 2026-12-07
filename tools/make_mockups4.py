@@ -31,6 +31,7 @@ FAM = {"F01": "선 · 시계열", "F02": "두 지표 · 이중축", "F03": "막�
        "F07": "지도", "F08": "사건 타임라인 · 일정", "F09": "역사 사례 비유", "F10": "제도 · 용어 · 구조", "F11": "기업 · 산업 비교", "F12": "가치사슬 · 공급망",
        "F13": "시나리오 · 조건 분기", "F14": "인물 · 발언", "F15": "나라 비교", "F16": "구성 분해", "F17": "찬반 · 쟁점", "F18": "순위 · 숫자", "F19": "채권 · 금리 구조", "F20": "건강 · 제약"}
 FAM["p5"] = "영상 문법(5판)"
+FAM["p13"] = "그림 틀(13판)"
 GOT = datetime.now().strftime("%Y.%m.%d")
 lib = {"version": 5, "v5": len(v5), "got": GOT, "count": len(kept) + len(new), "kept": len(kept), "new": len(new), "families": FAM, "missing": miss, "mockups": kept + new}
 (LIB / "mockups.json").write_text(json.dumps(lib, ensure_ascii=False), encoding="utf-8")

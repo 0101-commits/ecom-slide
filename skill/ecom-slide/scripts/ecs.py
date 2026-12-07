@@ -843,6 +843,28 @@ def _has_fact_digits(o, key=None):
         return key in ("data", "v", "value", "values", "seats")
     return False
 
+# 13판 정식 그림 틀의 칸 한도 — (칸 경로, 최소, 최대, 이름). 경로 「a.b」 = 안쪽 칸, 「a|k=v」 = k 가 v 인 것만 셈
+LIMITS13 = {
+    "xsect": [("layers", 1, 6, "층"), ("zoom.labels", 0, 3, "확대 이름표")],
+    "plansite": [("items|type=bldg", 0, 8, "건물"), ("values", 0, 3, "값 이름표")],
+    "plantline": [("units", 1, 7, "설비")],
+    "isogrow": [("blds|kind=hall", 0, 6, "건물")],
+    "nestsq": [("levels", 3, 5, "겹")],
+    "part": [("segs", 0, 5, "장면 지도 구간")],
+}
+
+
+def _pick(s, key):
+    key, _, cond = key.partition("|")
+    for k in key.split("."):
+        s = s.get(k) if isinstance(s, dict) else None
+    s = s if isinstance(s, list) else []
+    if cond:
+        ck, _, cv = cond.partition("=")
+        s = [x for x in s if isinstance(x, dict) and str(x.get(ck)) == cv]
+    return s
+
+
 def lint3(deck, lib, extra=None):
     iss = []
     def add(i, item, sev, msg):
@@ -901,6 +923,10 @@ def lint3(deck, lib, extra=None):
                 for mm in BARE_NUM.finditer(t2):
                     add(i, "단위 없는 숫자", "고칠 것", f"「{t[:40]}」의 {mm.group(1)}")
                     break
+        for key, lo, hi, nm in LIMITS13.get(k, []):
+            n = len(_pick(s, key))
+            if not lo <= n <= hi:
+                add(i, "칸 한도", "고칠 것", f"{k} {nm} {n}개 — {lo}~{hi}개")
         if k in ("cover", "part", "end"):
             continue
         if (s.get("frame") or (deck.get("meta") or {}).get("frame")) == "bento":  # 벤토 틀 : 제목 2줄 + 부제목

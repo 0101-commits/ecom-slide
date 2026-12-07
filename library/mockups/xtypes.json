@@ -30,7 +30,7 @@
    "q": "전체 중 얼마인가",
    "draw": "쌓은 막대, 도넛, 100칸",
    "mockups": 34,
-   "mockups_any": 35,
+   "mockups_any": 36,
    "blocks": [
     "section",
     "bars",
@@ -133,8 +133,8 @@
    "name": "포함 관계",
    "q": "무엇이 무엇을 포함하나",
    "draw": "포함 겹",
-   "mockups": 3,
-   "mockups_any": 3,
+   "mockups": 4,
+   "mockups_any": 4,
    "blocks": [
     "layers"
    ]
@@ -212,8 +212,8 @@
    "name": "질문 제시",
    "q": "이 묶음에서 무엇을 묻나",
    "draw": "질문 대문 장",
-   "mockups": 19,
-   "mockups_any": 19,
+   "mockups": 20,
+   "mockups_any": 20,
    "blocks": []
   },
   {
@@ -243,8 +243,8 @@
    "name": "공간 배치",
    "q": "시설이 어떻게 놓이나",
    "draw": "등각 모형, 평면도",
-   "mockups": 0,
-   "mockups_any": 0,
+   "mockups": 2,
+   "mockups_any": 2,
    "blocks": [
     "iso",
     "plan"
@@ -255,8 +255,8 @@
    "name": "내부 구조",
    "q": "속이 어떻게 생겼나",
    "draw": "단면도, 분해도",
-   "mockups": 7,
-   "mockups_any": 7,
+   "mockups": 8,
+   "mockups_any": 8,
    "blocks": [
     "section",
     "iso"
@@ -267,8 +267,8 @@
    "name": "설비 계통",
    "q": "무엇이 어디로 흐르나",
    "draw": "계통도",
-   "mockups": 2,
-   "mockups_any": 2,
+   "mockups": 3,
+   "mockups_any": 4,
    "blocks": [
     "plan"
    ]
@@ -978,6 +978,23 @@
   "body": [
    "body"
   ],
-  "cover": []
+  "cover": [],
+  "xsect": [
+   "inside"
+  ],
+  "plansite": [
+   "space",
+   "system"
+  ],
+  "plantline": [
+   "system"
+  ],
+  "isogrow": [
+   "space"
+  ],
+  "nestsq": [
+   "contain",
+   "share"
+  ]
  }
 }

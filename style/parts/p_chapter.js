@@ -98,8 +98,51 @@ function dots(el, s, ctx) { paint(el, '#fff'); var words = String(s.name || '').
   el.innerHTML = D('left:0;right:0;top:92px;text-align:center;font-size:20px;font-weight:700;letter-spacing:.16em;color:' + C.main, partNo(s), 'data-b="1"') + out
     + (s.desc ? D('left:150px;right:150px;bottom:92px;text-align:center;font-size:26px;line-height:1.5;color:' + C.sub, md(s.desc), 'data-at="' + (400 + k * 110) + '" data-fx="rise"') : '') + logo(true) }
 
-var LAY = { chip: chip, num: num, giant: giant, strike: strike, ruler: ruler, dots: dots };
+/* map(장면 지도, 13판 기본 간지) — 흰 바탕. 왼쪽 = 장 번호, 장 이름, 한 줄 설명, 장 순서 목록(이번 장만 초록 막대).
+   오른쪽 = 덱 대표 그림을 0.64 로 줄여 다시 쓰고 이번 장 구간만 초록 면, 나머지는 흰 면 + 회색 선. 아래 = 구간 이름 띠(이번 구간만 초록).
+   칸: fig(대표 그림, 없으면 meta.chapfig) = {kind:'plantline', units:[…]}(지원 그림 종류: plantline), segs[{t, units:[설비 번호]}] 5까지, seg(이번 구간 번호), deck(왼쪽 아래 글) */
+function map(el, s, ctx) {
+  var NS = 'http://www.w3.org/2000/svg', T = h.T, fig = s.fig || (ctx.deck && ctx.deck.meta && ctx.deck.meta.chapfig) || {}, segs = (s.segs || []).slice(0, 5), cur = segs[s.seg] || {};
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 1280 720'); svg.setAttribute('width', '1280'); svg.setAttribute('height', '720');
+  svg.style.cssText = 'position:absolute;left:0;top:0';
+  el.appendChild(svg);
+  E('rect', { x: 0, y: 0, width: 1280, height: 720, fill: '#FFFFFF' }, svg);
+  var gt = h.at(svg, 0, { 'data-fx': 'rise', 'data-ms': 420 });
+  T(gt, 64, 150, s.no || '', { 'font-size': 52, 'font-weight': 700, fill: C.main });
+  T(gt, 64, 214, s.name || '', { 'font-size': 36, 'font-weight': 700, fill: C.ink });
+  [].concat(s.desc || []).forEach(function (t, i) { T(gt, 64, 262 + i * 28, t, { 'font-size': 18, fill: C.sub }) });
+  var gl = h.at(svg, 300, { 'data-fx': 'fade', 'data-ms': 360 });
+  E('line', { x1: 64, x2: 420, y1: 372, y2: 372, stroke: C.line, 'stroke-width': 1.5 }, gl);
+  (s.parts || []).forEach(function (p, i) {
+    var on = i === s.idx, y = 410 + i * 40;
+    if (on) E('rect', { x: 56, y: y - 24, width: 4, height: 32, fill: C.main }, gl);
+    T(gl, 70, y, String(i + 1).padStart(2, '0'), { 'font-size': 16, 'font-weight': 700, fill: on ? C.main : C.axis });
+    T(gl, 106, y, p, { 'font-size': on ? 20 : 18, 'font-weight': on ? 700 : 400, fill: on ? C.ink : C.mute });
+  });
+  var gp = E('g', { transform: 'translate(476 136) scale(0.64)', 'data-at': 500, 'data-fx': 'fade', 'data-ms': 600 }, svg), nx = [];
+  if (fig.kind === 'plantline' && ECOM.plantMap) nx = ECOM.plantMap(gp, fig, cur.units || []);
+  var gn = h.at(svg, 900, { 'data-fx': 'fade', 'data-ms': 360 }), RX = 476, RW = 748, cw = RW / Math.max(1, segs.length), RY = 452, RH = 40;
+  segs.forEach(function (n, i) {
+    var on = i === s.seg, x0 = RX + i * cw, x1 = x0 + cw - 4, tip = 12, first = i === 0;
+    var d = 'M' + x0 + ' ' + RY + ' H' + (x1 - tip) + ' L' + x1 + ' ' + (RY + RH / 2) + ' L' + (x1 - tip) + ' ' + (RY + RH) + ' H' + x0 + (first ? '' : ' L' + (x0 + tip) + ' ' + (RY + RH / 2)) + ' Z';
+    E('path', { d: d, fill: on ? C.main : C.well }, gn);
+    T(gn, x0 + cw / 2 + (first ? -2 : 4), RY + 26, n.t || '', { 'text-anchor': 'middle', 'font-size': on ? 18 : 16, 'font-weight': on ? 700 : 400, fill: on ? '#FFFFFF' : C.mute });
+  });
+  var u0 = (cur.units || [])[0];
+  if (u0 != null && nx[u0] != null) {
+    var nc = 476 + nx[u0] * 0.64, gk = h.at(svg, 1300, { 'data-fx': 'pop', 'data-ms': 360 });
+    E('rect', { x: nc - 40, y: 96, width: 80, height: 28, rx: 6, fill: C.g18 }, gk);
+    T(gk, nc, 116, '이번 장', { 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: C.dark });
+    E('line', { x1: nc, x2: nc, y1: 126, y2: 200, stroke: C.dark, 'stroke-width': 1.5 }, gk);
+  }
+  T(svg, 64, 680, s.deck || '', { 'font-size': 16, fill: C.mute });
+  el.insertAdjacentHTML('beforeend', '<div style="position:absolute;right:56px;bottom:22px;height:24px;display:flex;align-items:center">' + (ECOM.logo ? ECOM.logo(false, 'lgw') : '') + '</div>');
+}
+ECOM.chapterMapOk = function (s, ctx) { var f = s.fig || (ctx && ctx.deck && ctx.deck.meta && ctx.deck.meta.chapfig); return !!(f && f.kind === 'plantline' && (s.segs || []).length) };
+
+var LAY = { chip: chip, num: num, giant: giant, strike: strike, ruler: ruler, dots: dots, map: map };
 ECOM.chapter = function (el, s, ctx) { var f = LAY[s.layout]; if (!f) return; el.classList.add('pt-v5'); f(el, s, ctx) };
-ECOM.parts.part.layouts = ['default', 'chip', 'num', 'giant', 'strike', 'ruler', 'dots'];
+ECOM.parts.part.layouts = ['default', 'map', 'chip', 'num', 'giant', 'strike', 'ruler', 'dots'];
 ECOM.parts.part.dark = ['chip', 'num', 'giant', 'strike', 'ruler', 'dots'];
 })();

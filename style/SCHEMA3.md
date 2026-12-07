@@ -171,6 +171,16 @@
 | `anatomy` 그림 풀이 | callout · layers · explode | 칩 · 배 · 건물 그림 지시선 · 층 단면 · 조각 몫 | V233~V239 |
 | `pyramid` · `timeline` · `axis` · `columns` | glass · cards · gap · dots · shrink | 잔 쌓기 · 위아래 날짜 카드 · 두 값 격차 · 점무리 비교 | V240~V249 |
 
+### 13판 그림 틀(`style/parts/r_*.js`, 목업 V401~) — 칸과 한도는 부품 머리 주석, 한도는 `lint` 「칸 한도」가 셈
+| kind | 그림 | 채울 칸 | 한도 | 목업 |
+|---|---|---|---|---|
+| `xsect` 잘라 본 단면 | 단면 블록 + 확대 원(접선 두 줄) | `layers[{t,h}]`, `chips[{t,sub,x,w,n}]`, `group{t,s,tag}`, `zoom{x,left,right,layer,wires,labels[{at,t,s,v}]}`, `impl` | 층 6, 확대 이름표 3 | V401 |
+| `plansite` 위에서 본 배치 | 부지 격자 10칸, 전력선과 물관, 부지 나눔 막대 | `items[{cell,type,t}]`, `note{t,s}`, `values[{at,t,v,s}]`, `split{t,items[{t,v,s}]}` | 건물 8, 값 이름표 3 | V402 |
+| `plantline` 옆에서 본 설비 | 설비 실루엣 + 관, 막힌 구간 | `units[{type,x,t,s,nx,label,share{t,v}}]`, `blocked{from,to,tag,t,s}`, `impl[2]` | 설비 7, 막힌 구간 1 | V403 |
+| `isogrow` 등각 선과 면 | 있던 것 = 선, 새것 = 면, 옆 값 막대 | `blds[{kind,x,y,w,d,h,add,n,t}]`, `old{t,s}`, `added{t,s}`, `bars{t,unit,max,rows[{t,v,add}],note}`, `legend[2]`, `impl[2]` | 건물(hall) 6 | V404 |
+| `nestsq` 겹친 정사각 | 넓이 = 값, 병목 겹, 옆 막대 | `levels[{name,val,v}]`, `neckAt`, `neck`, `neck2`, `trackTitle`, `track[{name,c,v}]`(없으면 옆 막대 끔), `impl[2]` | 겹 3~5 | V405 |
+| `part` 배치 `map` 장면 지도 간지 | 흰 바탕, 덱 대표 그림을 줄여 이번 장 구간만 초록 | `fig{kind:'plantline',units}`(또는 `meta.chapfig`), `segs[{t,units}]`, `seg` | 구간 5 | V406 |
+
 ### 장 넘김 `transition`(장 칸) — panel · circle · blocks · tear
 그 장으로 넘어올 때 색 판 두 장 밀기 · 원이 덮었다 줄기 · 계단 블록 · 종이 찢긴 가장자리로 덮기(목업 V146~V149). 장(章)이 바뀌는 곳에만, 덱 하나에 3~4번까지. 움직임 줄이기 · `?still` 에서는 바로 넘어감.
 

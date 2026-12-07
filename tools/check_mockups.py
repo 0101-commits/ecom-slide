@@ -11,6 +11,7 @@ bad = []
 
 
 def strip(t):
+    t = " ".join(map(str, t)) if isinstance(t, list) else str(t or "")  # 5판 이후 제목 두 줄(목록)
     return t.replace("**", "").replace("^^", "")
 
 
@@ -19,6 +20,13 @@ def letters(t):
 
 
 def texts(s):
+    try:
+        return _texts(s)
+    except (KeyError, TypeError):  # 5판 이후 칸 이름이 다른 장은 글 수를 못 셈(제목, 부제만)
+        return [strip(s.get("title")), s.get("sub", "")]
+
+
+def _texts(s):
     k = s["kind"]
     out = [s.get("title", ""), s.get("sub", "")]
     if k in ("kpi", "chart") and s.get("aside"):
@@ -35,7 +43,7 @@ def texts(s):
     if k == "drivers":
         out += [i["text"] for i in s["items"]]
     if k == "term":
-        out += [s["word"], s["def"], s["like"]]
+        out += [s.get("word", ""), s.get("def", ""), s.get("like", "")]  # 13판 term 은 칸 이름이 다름
     if k == "compare":
         out += [s.get("vs", "")]
     if k == "question":
@@ -131,7 +139,7 @@ kc = sum(1 for x in body if x.get("key") and x.get("keyStyle", "color") == "colo
 print("결론 띠", nc, f"{nc / len(body):.0%}", "· key(색)", kc, f"{kc / len(body):.0%}", "· 굵기", sum(1 for x in body if x.get("keyStyle") == "weight"),
       "· 스타일", {st: sum(1 for x in body if (x.get("concl") or {}).get("style") == st) for st in ("pill", "band", "top")})
 from collections import Counter
-print("짜임", dict(Counter(m["pattern"] for m in D["mockups"] if m["family"] in ("compare", "diagram", "combo", "minis", "donut", "term", "table"))))
+print("짜임", dict(Counter(m.get("pattern", "") for m in D["mockups"] if m["family"] in ("compare", "diagram", "combo", "minis", "donut", "term", "table"))))
 for b in bad:
     print(b)
 print("항목", len(D["mockups"]), "문제", len(bad), fam)
