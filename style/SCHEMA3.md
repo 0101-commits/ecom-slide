@@ -189,6 +189,12 @@
 | `xfan` 병목 리본 부채 | 한 길목에서 굵기 = 값인 리본이 퍼짐, 받는 나라 옅게, 지도 면은 꾸밈 | `view{lon,lat}`, `at`, `atText[2]`, `total`, `maxW`, `tint`, `ribbons[{v,t,s,tone,path,lab}]`, `chips[{c,t,dx,dy}]`, `impl[2]` | 리본 2~4, 칩 4 | V412 |
 | `xstepmap` 지도 위 단계 경로 | 지난 구간 초록, 지금 구간, 막힌 곳 카드 | `geo{region,margin}`, `legs[{t,at,path}]`, `now`, `blocked`, `paint`, `tags`, `card{tag,title,sub,at,w,items}` | 단계 3~5, 칩 2~4(카드 있을 때) | V413 |
 | `cover` `style` F 겹친 판 표지 | 왼쪽 제목 2줄, 오른쪽 흰 판 두 장(대표 숫자 선 그래프, 덱 차례) | `title[2]`, `sub`, `kicker`, `session`, `date`, `chartTitle`, `series[{v}]`, `ticks`, `big`, `partsTitle`, `parts` | 묶음 3~5 | V414 |
+| `xopen` 열기 판 | 날짜 도장, 발표 주체, 사건 한 줄, 원문 한 구절, 겨눈 대상 점선 상자, 아래 다음 물음 띠 | `date`, `who`, `event`, `quote{t,label}`, `parent{t,s}`, `group{t,tag,items[{n,s}],foot}`, `next`, `nextTag` | 겨눈 항목 5 | V415 |
+| `xloop` 되짚기 고리 연표 | 지금 점에서 과거 첫 점으로 거슬러 갔다 축 따라 돌아옴, 옆 숫자 판으로 이음 | `stops[3]{d,t,s,now}`, `gaps[2]`, `band{from,to,t}`, `loopText[3]`, `side{title,sub,link,a{lab,v},b{lab,v},unit,calc[{t,v}]}` | 정거장 3, 기간 글 2, 계산 줄 3 | V416 |
+| `xask` 예상 반론 문답 | 위 물음 한 줄, 두 후보를 같은 잣대로 견줌(빈 후보는 점선 칸), 아래 답 띠 | `q`, `qTag`, `a`, `aTag`, `sides[2]{t,s,tone,rows[{n,s,none}],res}` | 후보 2, 후보 줄 3 | V417 |
+| `xclose` 닫기 판 | 사실(작은 원 → 큰 원), 점선 경계, 판단 한 문장과 추정 꼬리표, 만약과 그러면 | `facts{t,rows[{n,s,v}]}`, `judge{t,why,tag}`, `ifs{t,rows[{c,r}]}` | 사실 2~3, 조건 전망 2 | V418 |
+| `xafter` 지난 판단과 그 뒤 실제 | 왼쪽 지난 문장 번호, 오른쪽 실제와 비교쌍과 판정, 아래 이번 판단 띠 | `then{d,t}`, `now{d,t}`, `rows[{no,was,is,pair,st}]`, `impl`, `implTag`, `implLabel` | 판단 줄 3 | V419 |
+| `xhist` 두 줄 내력 사슬 | 줄마다 마디(연도, 비교쌍 칩), 두 줄 사이 번짐 화살, 아래 줄 끝 = 지금 사건 | `lanes[2]{n,s,nodes[{y,t,pair,s,now}]}`, `jump{from,to,t}` | 내력 줄 2, 마디 5 | V420 |
 
 ### 장 넘김 `transition`(장 칸) — panel · circle · blocks · tear
 그 장으로 넘어올 때 색 판 두 장 밀기 · 원이 덮었다 줄기 · 계단 블록 · 종이 찢긴 가장자리로 덮기(목업 V146~V149). 장(章)이 바뀌는 곳에만, 덱 하나에 3~4번까지. 움직임 줄이기 · `?still` 에서는 바로 넘어감.

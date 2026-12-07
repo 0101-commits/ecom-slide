@@ -859,11 +859,25 @@ LIMITS13 = {
     "xunfold": [("items", 1, 8, "항목")],
     "xsband": [("steps", 4, 6, "단계")],
     "xscale": [("objs", 3, 3, "대상")],
+    "xopen": [("group.items", 1, 5, "겨눈 항목")],
+    "xloop": [("stops", 3, 3, "정거장"), ("gaps", 0, 2, "기간 글"), ("side.calc", 0, 3, "계산 줄")],
+    "xask": [("sides", 2, 2, "후보"), ("sides[].rows", 1, 3, "후보 줄")],
+    "xclose": [("facts.rows", 2, 3, "사실"), ("ifs.rows", 1, 2, "조건 전망")],
+    "xafter": [("rows", 1, 3, "판단 줄")],
+    "xhist": [("lanes", 2, 2, "내력 줄"), ("lanes[].nodes", 1, 5, "마디")],
 }
 
 
 def _pick(s, key):
     key, _, cond = key.partition("|")
+    if "[]." in key:  # 「a[].b」 = a 목록 안 각 칸의 b 목록 중 가장 긴 것
+        a, _, b = key.partition("[].")
+        best = []
+        for x in (s.get(a) if isinstance(s, dict) else None) or []:
+            cur = _pick(x, b) if isinstance(x, dict) else []
+            if len(cur) > len(best):
+                best = cur
+        return best
     for k in key.split("."):
         s = s.get(k) if isinstance(s, dict) else None
     s = s if isinstance(s, list) else []
@@ -935,7 +949,7 @@ def lint3(deck, lib, extra=None):
             add(i, "간지 기본", "확인할 것", "13판 기본 간지 = 장면 지도 — 대표 그림(fig 또는 meta.chapfig)과 구간(segs, seg)을 채우면 장면 지도, 없으면 글 간지로 나옴")
         kl = "cover:" + str(s.get("style") or m.get("cover") or "") if k == "cover" else k
         for key, lo, hi, nm in LIMITS13.get(kl, []):
-            if "." in key and not isinstance(s.get(key.split(".")[0]), dict):
+            if "." in key and "[]." not in key and not isinstance(s.get(key.split(".")[0]), dict):
                 continue  # 넣지 않은 칸(card 등) 안의 한도는 안 셈
             n = len(_pick(s, key))
             if not lo <= n <= hi:

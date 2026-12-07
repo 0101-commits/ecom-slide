@@ -53,8 +53,8 @@
    "name": "전후, 양자 비교",
    "q": "바꾸기 전과 후",
    "draw": "가운데 축 비교",
-   "mockups": 26,
-   "mockups_any": 35,
+   "mockups": 27,
+   "mockups_any": 36,
    "blocks": [
     "compare",
     "versus"
@@ -89,7 +89,7 @@
    "q": "무엇이 무엇을 일으키나",
    "draw": "상자 + 직각 연결선",
    "mockups": 37,
-   "mockups_any": 40,
+   "mockups_any": 42,
    "blocks": [
     "nodes"
    ]
@@ -110,8 +110,8 @@
    "name": "조건에 따른 갈림",
    "q": "예, 아니오로 어디로 가나",
    "draw": "상자 + 이름표 연결선",
-   "mockups": 12,
-   "mockups_any": 15,
+   "mockups": 13,
+   "mockups_any": 16,
    "blocks": [
     "nodes"
    ]
@@ -144,8 +144,8 @@
    "name": "사건 순서, 일정",
    "q": "언제 무슨 일이 있었나",
    "draw": "시간 축 + 사건 카드",
-   "mockups": 25,
-   "mockups_any": 39,
+   "mockups": 28,
+   "mockups_any": 43,
    "blocks": [
     "timeline"
    ]
@@ -190,7 +190,7 @@
    "q": "실제 서류의 어디인가",
    "draw": "실제 그림 + 확대 풀이",
    "mockups": 9,
-   "mockups_any": 10,
+   "mockups_any": 11,
    "blocks": [
     "shot",
     "photo"
@@ -212,8 +212,8 @@
    "name": "질문 제시",
    "q": "이 묶음에서 무엇을 묻나",
    "draw": "질문 대문 장",
-   "mockups": 20,
-   "mockups_any": 20,
+   "mockups": 21,
+   "mockups_any": 22,
    "blocks": []
   },
   {
@@ -1022,6 +1022,29 @@
   "xstepmap": [
    "route",
    "proc"
+  ],
+  "xopen": [
+   "event",
+   "ask"
+  ],
+  "xloop": [
+   "event",
+   "cause"
+  ],
+  "xask": [
+   "ask"
+  ],
+  "xclose": [
+   "branch",
+   "proof"
+  ],
+  "xafter": [
+   "pair",
+   "event"
+  ],
+  "xhist": [
+   "event",
+   "cause"
   ]
  }
 }

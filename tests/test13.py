@@ -67,6 +67,23 @@ check(has(run(ecs13.plan_checks, {"meta": {"chain": chain}, "slides": s_noc}, {}
 s_q = board_slides("주제순"); s_q[2]["ask"] = "배당 성향은"
 check(has(run(ecs13.plan_checks, {"meta": {"chain": chain}, "slides": s_q}, {}, False), "남긴 물음과 받는 물음 어긋남", 3), "앞 장 leave 와 다음 장 ask 가 안 겹치면 어긋남")
 
+s_op = board_slides("주제순")
+o5 = run(ecs13.plan_checks, {"meta": {"chain": chain}, "slides": s_op}, {}, False)
+check(has(o5, "열기 장 없음", 2) and has(o5, "닫기 장 없음"), "묶음에 열기 장이 없고 덱 끝이 닫기 장이 아니면 열기 장 없음, 닫기 장 없음(확인할 것)")
+s_ok = board_slides("주제순"); s_ok[1]["role"] = "열기"; s_ok[-1]["role"] = "닫기"; s_ok[-1]["eyebrow"] = {"group": G, "topic": "닫기"}
+o6 = run(ecs13.plan_checks, {"meta": {"chain": chain}, "slides": s_ok}, {}, False)
+check(not has(o6, "열기 장 없음", 2) and not has(o6, "닫기 장 없음"), "묶음 첫 장을 열기로, 마지막 장을 닫기로 두면 안 걸림")
+s_dc = board_slides("주제순") + [{"kind": "discuss", "eyebrow": {"group": G, "topic": "토의"}, "head": "x", "role": "토의"}]
+check(not has(run(ecs13.plan_checks, {"meta": {"chain": chain}, "slides": s_dc}, {}, False), "닫기 장 없음"), "덱 끝이 토의 장이면 닫기 장 없음 안 걸림")
+
+print("그림 틀 칸 한도와 비유 이름표")
+def lint_of(sl_):
+    return ecs.lint3({"meta": {"cover": "A"}, "slides": [sl_]}, ROOT)
+over = {"kind": "xask", "eyebrow": {"group": G, "topic": "t"}, "head": "x", "q": "q", "a": "a", "sides": [{"t": "A", "s": "s", "rows": [{"n": "1", "s": "1"}] * 4, "res": "r"}, {"t": "B", "s": "s", "rows": [{"n": "1", "s": "1"}], "res": "r"}]}
+check(any(x["item"] == "칸 한도" and "후보 줄 4" in x["msg"] for x in lint_of(over)), "xask 후보 줄 4개 → 칸 한도(안쪽 목록 한도)")
+over2 = {"kind": "xhist", "eyebrow": {"group": G, "topic": "t"}, "head": "x", "lanes": [{"n": "a", "nodes": [{"y": "1", "t": "t"}] * 6}, {"n": "b", "nodes": [{"y": "1", "t": "t"}]}]}
+check(any(x["item"] == "칸 한도" and "마디 6" in x["msg"] for x in lint_of(over2)), "xhist 마디 6개 → 칸 한도")
+
 print("헤드 점검")
 deck = {"slides": [sl(G, "가", "환율이 1,450원까지 올랐고, 수입 물가는 3% 늘었음", "구조"), sl(G, "나", "환율이 1,450원까지 오르자 수입 물가가 3% 늘어남", "구조")]}
 h = run(ecs13.head_checks, deck, {})

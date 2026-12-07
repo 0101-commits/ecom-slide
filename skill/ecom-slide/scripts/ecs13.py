@@ -255,6 +255,15 @@ def plan_checks(outline, add, glossary=None, has_sources=False):
                 add(i, "이어지는 장 없음", CONF, f"묶음 「{g}」 끝 장이 이어지는 장(role 이어짐)이 아님 — 확인된 것 → 남은 문제 → 다음 물음(1권 S11)")
     elif body:
         add(0, "역할 이름", CONF, "role 에 13판 역할(개념, 이어짐)이 없음 — 1권 「네 층과 계획 파일」의 역할 이름으로")
+    # 열기 장과 닫기 장(1권 S04, S15): 묶음마다 열기 한 장, 덱 끝은 닫기 한 장(xclose 나 토의)
+    if uses13:
+        for g in dict.fromkeys(groups):
+            gs = [(i, s) for i, s in body if eb(s).get("group", "") == g]
+            if gs and not any(s.get("role") == "열기" or s.get("kind") == "xopen" for _, s in gs):
+                add(gs[0][0], "열기 장 없음", CONF, f"묶음 「{g}」에 열기 장(role 열기, kind xopen)이 없음 — 사건 한 줄과 다음 물음으로 묶음을 염(1권 S04)")
+        tail = [(i, s) for i, s in enumerate(sl, 1) if not s.get("appendix") and s.get("kind") != "end"]
+        if tail and not (tail[-1][1].get("role") in ("닫기", "토의") or tail[-1][1].get("kind") in ("xclose", "discuss")):
+            add(tail[-1][0], "닫기 장 없음", CONF, "덱 끝이 닫기 장(role 닫기, kind xclose)이나 토의 장이 아님 — 판단과 조건 붙은 전망으로 닫음(1권 S15)")
     head_checks(outline, add, glossary)
 
 
