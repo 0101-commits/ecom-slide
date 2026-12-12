@@ -23,7 +23,7 @@ def main():
     br = ecs.browser()
     if not br:
         sys.exit("브라우저 없음")
-    total = {}
+    total, failed = {}, []
     for d in a.decks:
         p = ALIAS.get(d, Path(d))
         deck = json.loads(p.read_text(encoding="utf-8"))
@@ -34,6 +34,7 @@ def main():
         sc = ecs.screen_check(br, page)
         if not sc:
             print(name, "점검 결과 없음")
+            failed.append(name)
             continue
         iss = ecs.screen_issues3(sc)
         (out / f"{name}.json").write_text(json.dumps({"screen": sc, "issues": iss}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -43,6 +44,8 @@ def main():
             ecs.run_browser(br, page.resolve().as_uri() + f"?still#{n}", ["--window-size=1280,720", f"--screenshot={out / f'{name}_{n:02d}.png'}"], 60)
         print(f"{name}: 장 {len(sc['slides'])} · {time.time() - t0:.0f}초 · " + " · ".join(f"{k} {v}" for k, v in c.most_common()))
     (out / "_summary.json").write_text(json.dumps(total, ensure_ascii=False, indent=1), encoding="utf-8")
+    if failed:  # 브라우저가 돌지 않았거나 엔진이 깨져 점검 결과가 없으면 통과로 끝내지 않음
+        sys.exit(f"화면 점검 결과 없음 {len(failed)}개 : {', '.join(failed)}")
 
 
 if __name__ == "__main__":
