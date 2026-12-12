@@ -12,7 +12,7 @@ ECOM 경제 스터디 발표를 **HTML 파일 하나**로 만드는 스킬의 �
 | `gallery/` | 목업 264 모아 보기(`mockups.html`, O 키), 골격 찾아보기(`index.html`) |
 | `terms/`, `data/` | 용어 사전, 계열 번호 사전, 목업용 숫자 묶음(`snap/`, 받은 시각 표시) |
 | `skill/ecom-slide/` | 스킬 원본(SKILL.md, scripts/ecs.py). zip 은 `tools/sync_skill.py --zip` 이 lib/(엔진, 규칙, 목업)를 함께 넣어 만듦 |
-| `tools/` | 목업 만들기(`make_mockups3.py`, `mock3_*.py`), 갤러리(`build_mockups.py`), 미리 보기(`preview3.py`), 화면 점검(`shot3.js`), 공개 검사, 레퍼런스 정리 |
+| `tools/` | 목업 만들기(`make_mockups3.py`, `mock3_*.py`), 갤러리(`build_mockups.py`), 미리 보기(`preview3.py`), 화면 점검(`shot3.js`), 공개 검사(`check_public.py`, 훅 설치 `install_hooks.py`), 레퍼런스 정리 |
 
 ## 쓰는 법
 1. 비공개 작업 저장소(ecom-study)를 Claude 앱 또는 웹의 **Code 탭**으로 연다.
@@ -21,7 +21,8 @@ ECOM 경제 스터디 발표를 **HTML 파일 하나**로 만드는 스킬의 �
 
 ## 공개 원칙
 - 이 저장소엔 회차 자료, 완성 발표 파일, 멤버 이름, 고객명 원문, 열쇠를 올리지 않는다(작업 저장소에만).
-- push 마다 `public-check` 가 고객명 해시, 정해지지 않은 칸, 그림/PPTX 파일을 검사하고, 걸리면 실패한다.
+- push 마다 `public-check` 가 고객명 해시(파일 이름, 내용, 이번에 올라온 커밋의 메시지와 더한 줄), 정해지지 않은 칸, 그림/PPTX 파일, 글 파일(svg, css, js, json …) 안에 넣은 그림과 로고 묶음을 검사하고, 걸리면 실패한다. 열쇠가 없으면 공개 저장소에서는 실패, 비공개 저장소에서는 「건너뜀」 경고(통과로 세지 않음).
+- 올리기 전에 막기 : 클론한 뒤 한 번 `python tools/install_hooks.py`. 커밋 전(넣은 파일), 커밋 메시지, 올리기 전(올릴 커밋 전부)에 같은 검사가 돈다. GitHub 검사는 올린 뒤에 돌아서 걸려도 이미 공개 이력에 남는다. 고객명 열쇠(`ECOM_HASH_KEY`)가 없는 PC 에서는 훅이 고객명 대조를 건너뛰었다고 알리고 진행하므로, 공개 main 에는 열쇠가 있는 PC 에서 올린다.
 - 숫자는 공개 통계만(한국은행 ECOS 공개 시험 열쇠, 미국 정부 기관 FRED 계열). 열쇠, 비밀값을 쓰지 않는다.
 
 ## 관리자

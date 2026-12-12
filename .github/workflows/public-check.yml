@@ -1,5 +1,7 @@
 name: public-check
-# push · PR 마다 공개 검사(고객 흔적 · 정해지지 않은 칸 · 올리면 안 되는 파일). 걸리면 실패.
+# push · PR 마다 공개 검사(고객 흔적 · 정해지지 않은 칸 · 올리면 안 되는 파일 · 글 파일 안 그림). 걸리면 실패.
+# 맨 끝 트리와 함께 이번에 올라온 커밋(메시지 · 더한 줄 · 더한 파일)까지 본다 — 중간 커밋에만 있다 지운 것도 공개 이력에 남기 때문.
+# 이 검사는 올린 뒤에 돈다. 올리기 전에 막으려면 클론한 뒤 한 번 python tools/install_hooks.py (README 「공개 원칙」)
 on:
   push:
   pull_request:
@@ -8,10 +10,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 이번에 올라온 커밋 범위를 보려고 이력 전체
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q lxml
-      - run: python tools/check_public.py
+      - name: 공개 검사
+        # 끝 코드 0 통과 · 1 걸림 · 2 고객명 대조 건너뜀(열쇠 없음). 공개 저장소에서는 열쇠가 없으면 1 이라 2 는 비공개 저장소에서만 나옴(경고 표시)
+        run: python tools/check_public.py --range "$RANGE_BASE..$RANGE_HEAD" || [ $? -eq 2 ]
         env:
           ECOM_HASH_KEY: ${{ secrets.ECOM_HASH_KEY }}
+          ECOM_REPO_PRIVATE: ${{ github.event.repository.private }}
+          ECOM_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RANGE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          RANGE_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      - name: 공개 검사 도구 시험(시험 열쇠 · 가짜 이름)
+        run: |
+          python -X utf8 tests/test_public_check.py
+          python -X utf8 tests/test_sync_skill.py
