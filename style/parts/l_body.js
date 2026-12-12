@@ -63,7 +63,7 @@ ECOM.parts.body.layouts = ['default'];
    ECOM.coLogo(p, x, y, w, h, name, o) : SVG 안에 그림. 로고 그림은 공개 저장소에 넣지 않음(보도 자료 · IR · 저작권 없는 공용 그림만, 비공개 보관). */
 ECOM.coLogo = function (p, x, y, w, hh, name, o) { o = o || {}; var L = (window.ECOM_LOGO && window.ECOM_LOGO.co) || {}, src = L[name];
   var g = E('g', { 'data-key': name }, p);
-  if (src) { E('image', { href: src, x: x, y: y, width: w, height: hh, preserveAspectRatio: 'xMidYMid meet' }, g); return g }
+  if (src) { E('image', { href: src, x: x, y: y, width: w, height: hh, preserveAspectRatio: 'xMidYMid meet', 'data-k': 'logo' }, g); return g }   /* data-k='logo' : 화면 점검 「어두운 바탕 위 로고」가 회사 로고만 재는 표식(그림 문자 · 아이콘은 안 잼) */
   E('rect', { x: x, y: y, width: w, height: hh, rx: 6, fill: o.fill || C.g08 }, g); var r = Math.min(hh * .36, 16);
   E('circle', { cx: x + 10 + r, cy: y + hh / 2, r: r, fill: o.tone || C.main }, g); T(g, x + 10 + r, y + hh / 2 + r * .38, String(name || '').slice(0, 1), { 'font-size': r * 1.05, 'font-weight': 800, fill: '#fff', 'text-anchor': 'middle' });
   T(g, x + 18 + 2 * r, y + hh / 2 + 5, name || '', { 'font-size': Math.min(15, hh * .38), 'font-weight': 700, fill: C.ink }); return g };
