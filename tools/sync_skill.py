@@ -1,7 +1,7 @@
 # 스킬 원본(skill/ecom-slide) → 작업 저장소 .claude/skills/ecom-slide 로 복사, 그리고 Claude 앱 올리기용 zip
 # 엔진 3판부터 zip 안에 lib/(엔진 · 부품 · 규칙 · 목업 264(4판) · 용어 · 계열 사전)를 함께 넣어 레퍼런스 저장소 없이도 돈다.
 # 실행: python tools/sync_skill.py <작업 저장소 경로 | -> [--zip 출력.zip]
-import argparse, shutil, sys, zipfile
+import argparse, shutil, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,16 +26,45 @@ ap.add_argument("--zip", default="")
 a = ap.parse_args()
 src = ROOT / "skill" / "ecom-slide"
 ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".omc")
+# 공개 저장소에 두지 않는 자리(.gitignore) — 새로 받은 원본에는 없다. 원본에 없으면 사본 쪽(lib/<자리>)을 지우지 않고 남김
+KEEP = ["style/brand"]   # ECOM 로고 · Kick-off 그림
+
+
+def has_files(d):
+    return d.is_dir() and any(p.is_file() for p in d.rglob("*"))
+
+
 if a.study != "-":
     dst = Path(a.study) / ".claude" / "skills" / "ecom-slide"
-    if dst.exists():
-        shutil.rmtree(dst)
-    shutil.copytree(src, dst, ignore=ign)
-    for f in lib_items():
-        t = dst / "lib" / f.relative_to(ROOT)
-        t.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(f, t)
+    keep = [k for k in KEEP if not has_files(ROOT / k) and (dst / "lib" / k).exists()]
+    hold = Path(tempfile.mkdtemp(prefix="ecom-sync-keep-"))
+    for k in keep:  # 지우기 전에 옮겨 두었다가 복사 뒤 되돌림
+        (hold / k).parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(dst / "lib" / k), str(hold / k))
+    try:
+        if dst.exists():
+            shutil.rmtree(dst)
+        shutil.copytree(src, dst, ignore=ign)
+        for f in lib_items():
+            t = dst / "lib" / f.relative_to(ROOT)
+            t.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, t)
+    finally:
+        back = True
+        for k in keep:
+            t = dst / "lib" / k
+            try:
+                t.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(hold / k), str(t))
+                print("남김", t, "(원본에 없는 자리 — 공개 저장소에 두지 않는 로고 · 그림)")
+            except OSError as e:
+                back = False
+                print("! 되돌리지 못함", k, "— 옮겨 둔 곳 :", hold / k, e, file=sys.stderr)
+        if back:
+            shutil.rmtree(hold, ignore_errors=True)
     print("복사", dst)
+if a.zip and not has_files(ROOT / "style" / "brand"):
+    print("! style/brand 가 없어 zip 에 ECOM 로고 · Kick-off 그림이 빠짐(로고가 있는 관리자 PC 에서 만들 것)", file=sys.stderr)
 if a.zip:
     with zipfile.ZipFile(a.zip, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(src.rglob("*")):
