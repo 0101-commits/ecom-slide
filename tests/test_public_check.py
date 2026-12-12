@@ -13,6 +13,7 @@ from ref_build import _h, norm  # noqa: E402
 
 KEY = "test-only-key-not-a-secret"
 KO, EN = "뷁뚥퀣", "zqxvorb"   # 시험용 가짜 이름
+KO2, EN2 = "뷃쀍", "qx"        # 시험용 가짜 두 글자 이름(그 시험 저장소에만 넣음)
 CHECK = ROOT / "tools" / "check_public.py"
 IMG = "data:image/" + "png;base64," + "iVBORw0KGgo" + "QUJD" * 20
 LOGO = "window.ECOM_" + "LOGO = {" + '"green": "x"};'
@@ -47,11 +48,11 @@ def put(repo, rel, text):
     p.write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
 
 
-def new_repo(td, name="r"):
+def new_repo(td, name="r", extra=()):
     repo = Path(td) / name
     repo.mkdir()
     git(repo, "init", "-q", "-b", "main")
-    put(repo, "rules/client_hash.json", json.dumps({"h": sorted({_h(norm(KO), KEY), _h(norm(EN), KEY)})}))
+    put(repo, "rules/client_hash.json", json.dumps({"h": sorted({_h(norm(x), KEY) for x in (KO, EN, *extra)})}))
     put(repo, "README.md", "시험 저장소\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "first")
@@ -79,6 +80,8 @@ with tempfile.TemporaryDirectory() as td:
     check(rc == 1 and "열쇠" in out, f"GitHub 작업 · 공개 저장소 → 실패 [{rc}]")
     rc, out = run(repo, key=False, GITHUB_ACTIONS="true", ECOM_REPO_PRIVATE="true")
     check(rc == 2 and "::warning" in out, f"GitHub 작업 · 비공개 저장소 → 건너뜀 + 경고 표시 [{rc}]")
+    rc, out = run(repo, key=False, PYTHONIOENCODING="cp949")   # 한국어 윈도 · 파이프(깃 배시 · 도구 안 git)의 출력 인코딩
+    check(rc == 2 and "Traceback" not in out, f"출력이 cp949 여도 건너뜀(끝 코드 2) — 글자 때문에 죽어 커밋을 막지 않음 [{rc}: {last(out)[:80]}]")
     rc, out = run(repo)
     check(rc == 0 and "통과" in last(out), f"열쇠 있고 깨끗한 저장소 → 통과 [{rc}: {last(out)}]")
 
@@ -88,10 +91,17 @@ with tempfile.TemporaryDirectory() as td:
         put(repo, rel, '{"a": "보통 글"}' if rel.endswith(".json") else "보통 글\n")
         rc, out = run(repo)
         check(rc == 1 and "이름" in out, f"이름이 파일 이름에만 있음 {rel.split('/')[0]}/… → 걸림 [{rc}]")
+    for rel in (f"data/{KO2}_보고.md", f"data/{EN2}-deck.json"):   # 두 글자 이름도 내용과 같은 기준(걸림)
+        repo = new_repo(td, "two" + str(abs(hash(rel)) % 10 ** 6), extra=(KO2, EN2))
+        put(repo, rel, '{"a": "보통 글"}' if rel.endswith(".json") else "보통 글\n")
+        rc, out = run(repo)
+        check(rc == 1 and "이름" in out, f"두 글자 이름이 파일 이름에만 있음 → 걸림(경고로 넘기지 않음) [{rc}]")
     repo = new_repo(td, "content")
     put(repo, "library/a.json", json.dumps({"t": f"{KO} 보고"}, ensure_ascii=True))
     rc, out = run(repo)
     check(rc == 1, f"JSON 안 이름(\\u 로 적은 것도) → 걸림 [{rc}]")
+    rc, out = run(repo, PYTHONIOENCODING="cp949")
+    check(rc == 1 and "Traceback" not in out, f"출력이 cp949 여도 걸린 줄을 다 찍고 끝 코드 1(글자 때문에 죽지 않음) [{rc}]")
 
     print("글 파일 안 그림 · 로고")
     cases = {"style/e.svg": f'<svg><image href="{IMG}"/></svg>\n', "style/e.css": f".a {{ background: url({IMG}) }}\n",
@@ -129,6 +139,15 @@ with tempfile.TemporaryDirectory() as td:
     rc, out = run(repo, "--range", f"{base}..HEAD")
     check(rc == 1 and "커밋" in out, f"중간 커밋에서 더한 줄의 이름 → 걸림 [{rc}]")
     check("style/x.png" in out, "중간 커밋에만 있던 그림 파일 → 걸림")
+    repo = new_repo(td, "histsp")   # 띄어 쓴 파일 이름 : git 이 「+++ b/이름」 끝에 탭을 붙임 — 그 파일의 더한 줄도 봐야 함
+    base = git(repo, "rev-parse", "HEAD").stdout.strip()
+    put(repo, "data/보고 자료.md", f"{KO} 자료\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "자료 더함")
+    git(repo, "rm", "-q", "data/보고 자료.md")
+    git(repo, "commit", "-q", "-m", "자료 뺌")
+    rc, out = run(repo, "--range", f"{base}..HEAD")
+    check(rc == 1 and "더한 줄" in out, f"띄어 쓴 파일 이름의 중간 커밋 더한 줄 → 걸림 [{rc}: {last(out)}]")
     repo = new_repo(td, "msg")
     base = git(repo, "rev-parse", "HEAD").stdout.strip()
     put(repo, "data/b.md", "보통 글\n")
@@ -175,6 +194,7 @@ with tempfile.TemporaryDirectory() as td:
     r2 = subprocess.run([sys.executable, str(repo / "tools" / "install_hooks.py")], cwd=repo, capture_output=True, text=True, encoding="utf-8", env=env())
     hook = (repo / ".git" / "hooks" / "pre-commit").read_text(encoding="utf-8")
     check(r2.returncode == 0 and hook.count("install_hooks.py 가 넣음") == 1 and hook.count("check_public.py --staged") == 1, "두 번 설치해도 한 번만 들어감")
+    check("-X utf8" in hook, "훅은 파이썬을 UTF-8 로 돌림(한국어 윈도 파이프에서 글자 때문에 죽지 않게)")
     put(repo, "data/e.json", json.dumps({"t": KO}, ensure_ascii=False))
     git(repo, "add", "-A")
     r = git(repo, "commit", "-q", "-m", "자료")
@@ -209,5 +229,13 @@ with tempfile.TemporaryDirectory() as td:
     git(repo, "commit", "-q", "--no-verify", "-m", "그림 뺌")
     r = git(repo, "push", "-q", "origin", "side")
     check(r.returncode != 0, "올리기 전 훅 : 새 가지의 중간 커밋에만 있던 그림 → push 막음")
+    # 비공개 저장소(다른 원격)에 먼저 올린 커밋을 공개 원격의 새 가지로 올릴 때 — 「어느 원격엔가 있음」으로 빼면 안 됨(그 원격 것만 뺌)
+    study = Path(td) / "study.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(study)], check=True)
+    git(repo, "remote", "add", "study", str(study))
+    r = git(repo, "push", "-q", "--no-verify", "study", "main")
+    check(r.returncode == 0, f"(준비) 비공개 원격에 훅 없이 올림 [{r.stderr.strip()[-120:]}]")
+    r = git(repo, "push", "-q", "origin", "main:refs/heads/mer")
+    check(r.returncode != 0, "올리기 전 훅 : 비공개 원격에만 있는 커밋을 공개 원격 새 가지로 → push 막음")
 print("시험 :", "모두 통과" if ok else "실패 있음")
 sys.exit(0 if ok else 1)

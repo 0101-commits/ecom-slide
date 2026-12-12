@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MARK = "# ecom-slide 공개 검사 (tools/install_hooks.py 가 넣음)"
-ARGS = {"pre-commit": "--staged", "commit-msg": '--message "$1"', "pre-push": "--pre-push"}
+ARGS = {"pre-commit": "--staged", "commit-msg": '--message "$1"', "pre-push": '--pre-push "$1"'}   # pre-push 의 $1 = 올릴 원격 이름
 
 
 def block(args):
@@ -19,7 +19,7 @@ def block(args):
 if [ -f tools/check_public.py ]; then
   PY='{exe}'
   if [ ! -x "$PY" ]; then if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi; fi
-  "$PY" tools/check_public.py {args}
+  "$PY" -X utf8 tools/check_public.py {args}
   rc=$?
   if [ $rc -eq 2 ]; then
     echo "[공개 검사] 고객명 대조를 건너뛰고 진행해요(열쇠 ECOM_HASH_KEY 없음). 공개 main 에는 열쇠가 있는 PC 에서 검사한 뒤 올리세요." >&2

@@ -9,7 +9,7 @@
 # 고객명 열쇠 = 환경 변수 ECOM_HASH_KEY. 없으면 고객명 대조를 못 하므로 통과로 세지 않는다 :
 #   공개 저장소의 GitHub 작업이면 실패, 그 밖(로컬 · 비공개 저장소)이면 「건너뜀」(칸 · 파일 · 그림 검사는 함)
 # 끝 코드 : 0 통과 · 1 걸림 · 2 고객명 대조 건너뜀(그 밖에 걸린 것 없음)
-# 실행: python tools/check_public.py [저장소 경로] [--range A..B | --staged | --message <파일> | --pre-push]
+# 실행: python tools/check_public.py [저장소 경로] [--range A..B | --staged | --message <파일> | --pre-push [원격]]
 import argparse, codecs, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 
@@ -38,7 +38,7 @@ ZERO = re.compile(r"^0*$")
 
 class Report:
     def __init__(self):
-        self.bad, self.warn, self.strings, self.names = {}, {}, {}, {}
+        self.bad, self.strings, self.names = {}, {}, {}
 
     def fail(self, msg):
         self.bad.setdefault(msg, None)
@@ -210,8 +210,8 @@ def scan_commit(rep, root, c):
         if line.startswith("diff --git "):
             cur, head = None, True
         elif head:
-            if line.startswith("+++ "):
-                p = unquote(line[4:].rstrip("\r"))
+            if line.startswith("+++ "):  # 띄어 쓴 이름이면 git 이 끝에 탭을 붙임(「+++ b/보고 자료.md\t」) — 떼지 않으면 그 파일 더한 줄을 통째로 못 봄
+                p = unquote(line[4:].rstrip("\r").rstrip("\t"))
                 cur = p[2:] if p.startswith("b/") else None
             elif line.startswith("@@"):
                 head = False
@@ -247,8 +247,13 @@ def scan_revs(rep, root, revs):
     return len(cs)
 
 
-def pre_push_revs(root, stdin):
-    """git pre-push 훅 표준 입력(<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>) → 올릴 커밋의 rev-list 인자들"""
+def pre_push_revs(root, stdin, remote=""):
+    """git pre-push 훅 표준 입력(<로컬 ref> <로컬 sha> <원격 ref> <원격 sha>) → 올릴 커밋의 rev-list 인자들.
+    remote = 훅의 첫 인자(올릴 원격 이름). 새 가지는 그 원격에 이미 있는 커밋만 뺀다 — 「어느 원격엔가 있음」으로 빼면
+    비공개 저장소(다른 원격)에서 받아 온 커밋을 공개 원격에 올릴 때 하나도 안 봄. 이름 없는 주소로 올리면 모든 원격 것을 뺌"""
+    rc, names = git(root, "remote")
+    named = remote and rc == 0 and remote in names.decode("utf-8", errors="ignore").split()
+    excl = f"--remotes={remote}" if named else "--remotes"
     out = []
     for line in stdin.splitlines():
         p = line.split()
@@ -257,8 +262,8 @@ def pre_push_revs(root, stdin):
         lsha, rsha = p[1], p[3]
         if not ZERO.match(rsha) and git(root, "cat-file", "-e", rsha + "^{commit}")[0] == 0:
             out.append([f"{rsha}..{lsha}"])
-        else:  # 새 가지 : 아직 어느 원격에도 없는 커밋
-            out.append([lsha, "--not", "--remotes"])
+        else:  # 새 가지 : 올릴 원격에 아직 없는 커밋
+            out.append([lsha, "--not", excl])
     return out
 
 
@@ -274,17 +279,22 @@ def main():
     g.add_argument("--range", default="", help="A..B — 맨 끝 트리 + 그 사이 커밋(메시지 · 더한 줄 · 더한 파일)")
     g.add_argument("--staged", action="store_true", help="커밋 전 훅 : 이번 커밋에 넣은 파일만")
     g.add_argument("--message", default="", help="커밋 메시지 훅 : 메시지 파일")
-    g.add_argument("--pre-push", action="store_true", help="올리기 전 훅 : 표준 입력의 ref 로 올릴 커밋 전부")
+    g.add_argument("--pre-push", nargs="?", const="", default=None, metavar="원격", help="올리기 전 훅 : 표준 입력의 ref 로 올릴 커밋 전부(원격 = 훅 첫 인자)")
     a = ap.parse_args()
+    for st in (sys.stdout, sys.stderr):  # 한국어 윈도에서 파이프로 돌면(깃 배시 · 훅) 출력이 cp949 — 못 찍는 글자(✗ · —)로 죽어 훅이 커밋을 막지 않게
+        try:
+            st.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     root = Path(a.root).resolve()
     rep, notes = Report(), []
     if a.staged:
         scan_staged(rep, root)
     elif a.message:
         scan_message(rep, a.message)
-    elif a.pre_push:
+    elif a.pre_push is not None:
         n = 0
-        for revs in pre_push_revs(root, sys.stdin.read()):
+        for revs in pre_push_revs(root, sys.stdin.read(), a.pre_push):
             n += scan_revs(rep, root, revs)
         notes.append(f"올릴 커밋 {n}개")
     else:
@@ -300,16 +310,14 @@ def main():
             h = hit(s, hashes)
             if h:
                 rep.fail(f"고객명 해시 일치 : {where[:160]} (글자 수 {len(h)})")
-        for part, where in rep.names.items():  # 파일 이름은 낱말 이음표(- _ .)로도 나눠 봄(zorbex-deck.json 꼴)
+        # 파일 이름은 낱말 이음표(- _ .)로도 나눠 봄(zorbex-deck.json 꼴). 두 글자 이름도 내용과 같은 기준으로 걸림 —
+        # 두 글자 회사명(영문 약칭 · 한글)이 많고, 지금 경로 조각의 두 글자 낱말(js · md · t1 …)은 모두 내용에도 낱말로 있어 이미 대조되고 있음
+        for part, where in rep.names.items():
             h = hit(part, hashes) or hit(re.sub(r"[-_.]+", " ", part), hashes)
-            if h and len(h) >= 3:
+            if h:
                 rep.fail(f"고객명 해시 일치(이름) : {where[:160]} (글자 수 {len(h)})")
-            elif h:  # 두 글자는 경로 조각끼리 우연히 겹칠 수 있어 확인 표시만(12-01 두 글자 오탐 전례)
-                rep.warn.setdefault(f"고객명 해시 일치(이름, 두 글자 — 확인할 것) : {where[:160]}", None)
     elif must_fail_without_key():
         rep.fail("열쇠(ECOM_HASH_KEY)가 없어 고객명 대조를 못 함 — 공개 저장소에서는 실패(비밀값 확인, 포크 PR 이면 비밀값이 안 넘어감)")
-    for w in rep.warn:
-        print("!", w)
     for b in rep.bad:
         print("✗", b)
     tail = f" — {', '.join(notes)}" if notes else ""
@@ -324,7 +332,7 @@ def main():
             if sm:
                 with open(sm, "a", encoding="utf-8") as f:
                     f.write(f"공개 검사 : {msg}\n")
-        print(f"공개 검사 : {msg}{tail}", file=sys.stderr if (a.staged or a.message or a.pre_push) else sys.stdout)
+        print(f"공개 검사 : {msg}{tail}", file=sys.stderr if (a.staged or a.message or a.pre_push is not None) else sys.stdout)
         sys.exit(2)
     print(f"공개 검사 : 통과 (글 {len(rep.strings)}개 · 이름 {len(rep.names)}개 대조){tail}")
     sys.exit(0)
