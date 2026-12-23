@@ -27,7 +27,7 @@ description: ECOM 경제 스터디 발표를 HTML 파일 하나로 만든다(13�
 - 새 주제(ECOM 회차 아님): 목적과 독자(보고, 설명, 제안, 결정, 교육 + 읽는 사람) / 틀(ECOM, 벤토 = `meta.frame`) / 주제 팩(`ecs.py packs <팩>`) / 본문 장 수. 답은 `meta.purpose`, `meta.reader`, `meta.frame`, `meta.pack`, `meta.length`.
 
 ## 2-1. 소재 찾기 (1권 S19, 사용자가 글을 넘기지 않았을 때)
-- `ecs.py source <회차>`(최근 2주, `--days 30`, 글을 정했으면 `--ids 번호,번호`) → `work/source/` 글을 읽고 `work/source.json` 의 `ask`, `st`, `data`, `pics` 를 채움 → 다시 부르면 `work/source.html` 후보표 → AskUserQuestion 으로 고르기.
+- `ecs.py source <회차>`(최근 2주, `--days 30`, 경제가 아닌 글은 `--cat 건강,주절`, 글을 정했으면 `--ids 번호,번호`) → `work/source/` 글을 읽고 `work/source.json` 의 `ask`, `st`, `data`, `pics` 를 채움 → 다시 부르면 `work/source.html` 후보표 → AskUserQuestion 으로 고르기.
 
 ## 3. 사실표: 작성하는 날의 최신 숫자, 열쇠 없이
 - `ecs.py read <회차>` → `work/자료.txt`. `ecs.py series --q <지표>` → `ecs.py fetch <회차> <id> --since 2021.01`(ECOS 공개 시험 열쇠, FRED). 못 받으면 그 문장을 전하고 자료, 웹 검색 숫자로.

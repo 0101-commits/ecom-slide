@@ -1,7 +1,8 @@
 # 입체 모형 만들기 : sculta(모델) → clay.mjs(그림, 배경 없음) → library/models/<이름>.webp 와 표시점(pts)
 # 실행 : PLAYWRIGHT_FROM=file:///<playwright 가 깔린 폴더>/package.json python -X utf8 tools/model3d/models.py <이름 ...>
 # 색은 COL 의 ECOM 색만. 견주는 모형은 az=-90(정면), 같은 바닥. 새 모형은 함수 하나를 더하고 F 에 넣음
-import hashlib,json,math,shutil,subprocess,sys,tempfile
+import hashlib,json,math,shutil,subprocess,sys,tempfile,threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 COL=dict(main=(0,.17,.08),dark=(0,.08,.04),g65=(.08,.33,.23),g40=(.32,.57,.48),g18=(.63,.81,.74),g08=(.83,.92,.88),white=(.92,.93,.92),gray=(.55,.58,.57),mid=(.28,.31,.3),ink=(.05,.065,.06),warn=(.45,.06,.012),tan=(.68,.45,.3))
 COL={k:tuple(round(x**(1/2.2),3) for x in v) for k,v in COL.items()}
@@ -194,14 +195,133 @@ def datacenter():
     s=S(); s.box(14,10,.4,(0,0,-.4),'g18',.3)
     for y in(-2.4,1.9): s.box(12,3.3,2.8,(0,y,0),'main',.1); s.box(11.4,.05,.14,[(0,y-1.67,z) for z in(.7,1.25,1.8)],'g18'); s.box(1.1,1.8,.6,[(-5+1.65*k,y,2.8) for k in range(7)],'white'); s.cyl(.4,.14,[(-5+1.65*k,y,3.4) for k in range(7)],'ink',seg=20)
     return s,dict(az=-66,el=24,w=1000,pts={})
-F={f.__name__:f for f in(racks,chip,wafer,euv,power,coins,ships,tanks,stack,columns,office,cloudco,bank,site,gaswell,plant,datacenter)}
-OUT=Path(__file__).resolve().parents[2]/'library'/'models'; TMP=Path(tempfile.gettempdir())/'ecom_model3d'
+def _layers(s,W,D=7,cx=0,gaps=()):
+    """머리 단면 : 피질, 경막, 두개골, 두피. gaps = 두개골과 두피를 비울 (가운데 x, 반지름)"""
+    s.box(W,D,4,(cx,D/2,0),'g18',.15); s.box(W,D,.28,(cx,D/2,4),'g65')
+    e=[cx-W/2]+[v for g,r in sorted(gaps) for v in(g-r,g+r)]+[cx+W/2]
+    for a,b in zip(e[::2],e[1::2]): s.box(b-a,D,2,((a+b)/2,D/2,4.28),'white'); s.box(b-a,D,.7,((a+b)/2,D/2,6.28),'g40')
+    for g,r in gaps:
+        s.box(2*r,D-r-.2,2,(g,r+.2+(D-r-.2)/2,4.28),'white'); s.box(2*r,D-r-.2,.7,(g,r+.2+(D-r-.2)/2,6.28),'g40')
+def implant():
+    s=S(); s.box(17.5,9,.35,(0,3,-.35),'g08',.2); _layers(s,16,7,0,[(0,2.7)])
+    s.cyl(2.5,1.9,(0,0,4.4),'main',seg=64); s.cyl(2.2,.12,(0,0,6.3),'dark',seg=64); s.box(5.4,.1,.7,(0,1.4,6.28),'g40')
+    for k in range(10):
+        x=-2.1+4.2*k/9; X=x*1.45; z=1.0+.35*(k%3)
+        s.tube([(x*.8,-.12,4.5),(x,-.12,4.0),(X,-.12,3.1),(X,-.12,z)],.045,'ink'); s.cyl(.1,.12,[(X,-.12,z+.28*q) for q in range(6)],'warn',seg=12)
+    return s,dict(az=-72,el=14,w=1200,pts=dict(chip=[-2.5,-.5,5.4],scalp=[-7,0,6.6],skull=[7,0,5.3],dura=[7,0,4.14],cortex=[7,0,2],thread=[3.05,-.12,1.9],tip=[-3.05,-.12,1.3]))
+def depths():
+    s=S(); s.box(37,9,.35,(14,3,-.35),'g08',.2); _layers(s,36,7,14,[(14,1.5),(28,1.7)])
+    s.cyl(1.1,.35,(0,.9,6.98),'main',seg=48); s.cyl(.45,.5,(0,.9,7.33),'ink',seg=32); s.tube([(0,.9,7.8),(0,.9,8.6),(-1.6,.9,9.1)],.09,'ink')
+    s.cyl(.62,4.6,(4.7,-.1,3.0),'warn',axis='x',seg=36)
+    for k in range(9): s.cyl(.72,.12,(5.2+.42*k,-.1,3.0),'main',axis='x',seg=36)
+    s.cyl(1.4,1.5,(14,0,4.9),'main',seg=48); s.box(3,.1,.7,(14,.7,6.28),'g40'); s.cyl(.24,.32,[(13.0+.66*k,-.1,4.3) for k in range(4)],'ink',seg=20)
+    s.box(4.4,1.4,.16,(21,-.2,3.86),'main'); s.cyl(.1,.1,[(19.1+.42*k,-.75,3.78) for k in range(10)],'ink',seg=12); s.box(.7,.5,2.9,(23.0,-.05,4.0),'main')
+    s.cyl(1.55,1.9,(28,0,4.4),'main',seg=48); s.box(3.4,.1,.7,(28,.8,6.28),'g40')
+    for k in range(8):
+        x=-1.3+2.6*k/7; s.tube([(28+x,-.12,4.5),(28+x*1.4,-.12,3.4),(28+x*1.4,-.12,1.5+.3*(k%3))],.045,'ink'); s.cyl(.09,.12,[(28+x*1.4,-.12,1.5+.3*(k%3)+.27*q) for q in range(5)],'warn',seg=12)
+    return s,dict(az=-90,el=9,w=1800,pts={f'd{i}':[7*i,0,h] for i,h in enumerate((8.0,3.0,5.6,3.9,2.4))}|{f't{i}':[7*i,0,7] for i in range(5)}|dict(scalp=[-4,0,6.6],skull=[-4,0,5.3],dura=[-4,0,4.14],cortex=[-4,0,2]))
+def _bars(V,C,unit,labels=None,gap=5.5,n=1700,lines=()):
+    """정면 기둥 : 한 단 = unit, 마지막 단은 남은 만큼만"""
+    s=S(); pts={}; W=gap*(len(V)-1); s.box(W+5.5,5,.4,(W/2,0,-.4),'g18',.3)
+    for i,(v,c) in enumerate(zip(V,C)):
+        X=gap*i; q=v/unit; k=int(q+1e-9); P=[(X,0,.05+.5*j) for j in range(k)]
+        if P: s.box(3.6,2.8,.42,P,c)
+        if q-k>.04: s.box(3.6,2.8,round(.42*(q-k),3),(X,0,.05+.5*k),c)
+        pts[f't{i}']=[X,-1.4,.05+.5*q]; pts[f'b{i}']=[X,-2.5,-.4]
+    for j,v in enumerate(lines): pts[f'k{j}']=[-2.6,-1.4,.05+.5*v/unit-.04]; pts[f'm{j}']=[W+2.6,-1.4,.05+.5*v/unit-.04]
+    return s,dict(az=-90,el=9,w=n,pts=pts)
+def speech(): return _bars([62,78,160],['main','main','gray'],10,gap=7,lines=(160,))
+def bits(): return _bars([4.6,8,10,11.32],['g40','g40','main','main'],1,lines=(8,10))
+def channels(): return _bars([1,3,10,25],['main','main','g40','g40'],1,n=1500)
+def people():
+    s=S(); pts={}; x=0
+    for i,n in enumerate((1,3,7,20,30)):
+        c=1 if n<4 else 3 if n<8 else 5; r=math.ceil(n/c); w=c*1.5+1.1; X=x+w/2; s.box(w,r*2.5+.1,.3,(X,(r-1)*1.25,-.3),'g18',.25)
+        P=[(X+(k%c-(c-1)/2)*1.5,(k//c)*2.5,0) for k in range(n)]; m='main' if i==4 else 'g65'
+        s.cyl(.46,1.25,P,m,seg=28); s.cyl(.3,.25,[(a,b,1.25) for a,b,_ in P],m,seg=28)
+        for a,b,_ in P: s.raw(f"sphere(.42,at=({a:.3f},{b:.3f},1.85))",'tan')
+        pts[f't{i}']=[X,(r-1)*2.5,2.4]; pts[f'f{i}']=[X,-1.3,-.3]; x+=w+1.5
+    return s,dict(az=-90,el=42,w=1800,pts=pts)
+def _brain(s,x=0,y=0,z=0,k=1):
+    for sd in(-1,1):
+        s.raw(f"sphere(1,segs=72) | scale({3.5*k},{1.5*k},{2.3*k}) | move({x},{y+sd*1.28*k},{z+2.7*k})",'g18')
+        for j in range(9):
+            t=-1.02+2.04*j/8; P=[]
+            for q in range(15):
+                f=-.35+q*(math.pi-.1)/14; a=t+.09*math.sin(q*.75+j*1.3); P.append((x+3.53*k*math.sin(a),y+sd*1.28*k+sd*1.53*k*math.cos(a)*math.cos(f),z+2.7*k+2.33*k*math.cos(a)*math.sin(f)))
+            s.tube(P,.13*k,'g40')
+    s.raw(f"sphere(1,segs=48) | scale({1.25*k},{1.5*k},{.85*k}) | move({x+2.3*k},{y},{z+.95*k})",'g65'); s.cyl(.55*k,1.9*k,(x+1.25*k,y,z-.7*k),'tan')
+def brain():
+    s=S(); _brain(s); return s,dict(az=-62,el=20,w=1100,pts=dict(motor=[0,-1.4,4.9],stem=[1.25,-.3,-.7],front=[-3.5,-1.3,2.7]))
+def robothand():
+    s=S(); s.cyl(1.9,.5,(0,0,-6.4),'g18',seg=48); s.cyl(.85,3.6,(0,0,-5.9),'gray',seg=40); s.cyl(1.15,.7,(0,0,-2.4),'dark',seg=40); s.box(3.6,1.3,3.2,(0,0,-1.7),'main',.35)
+    for i,h in enumerate((1.0,1.25,1.15,.85)):
+        x=-1.35+.9*i; s.cyl(.36,h+.5,(x,0,1.5),'g18',seg=28); s.raw(f"sphere(.4,at=({x},0,{2.1+h:.2f}))",'dark'); s.cyl(.33,h,(x,0,2.2+h),'g18',seg=28); s.raw(f"sphere(.36,at=({x},0,{2.25+2*h:.2f}))",'warn')
+    s.tube([(1.7,0,-.7),(2.7,0,.1),(3.0,0,1.5)],.38,'g18'); s.raw("sphere(.42,at=(2.7,0,.1))",'dark'); s.raw("sphere(.4,at=(3.0,0,1.55))",'warn')
+    return s,dict(az=-66,el=14,w=900,pts=dict(tip=[-.45,0,5],base=[0,-1.9,-6.4]))
+def monitor():
+    s=S(); s.box(4.4,2.6,.25,(0,0,-1.6),'g18',.4); s.box(.8,.5,1.8,(0,.3,-1.4),'gray'); s.box(9.4,.45,5.8,(0,0,0),'dark',.1); s.box(8.8,.06,5.2,(0,-.25,.3),'g08')
+    s.box(5.0,.05,.3,[(-1.4,-.3,4.6),(-1.4,-.3,3.9)],'g40'); s.box(2.0,.05,1.3,[(-2.9,-.3,1.0),(-.5,-.3,1.0)],'g18'); s.box(2.0,.06,1.3,(1.9,-.3,1.0),'main')
+    s.raw("prism([(0,0),(0,1.5),(.38,1.15),(.95,1.1)],.1) | rot(90,0,0) | move(2.2,-.35,.6)",'warn') if 0 else s.tube([(2.1,-.42,1.9),(2.1,-.42,.9),(2.45,-.42,1.2),(2.8,-.42,1.2),(2.1,-.42,1.9)],.1,'warn')
+    return s,dict(az=-70,el=14,w=1000,pts=dict(cur=[2.1,-.4,1.9]))
+def pins():
+    s=S(); pts={}; x=0
+    for i,(n,c) in enumerate(((8,4),(96,10),(421,20),(1024,32))):
+        g=.62; r=math.ceil(n/c); w=c*g+.8; X=x+w/2; s.box(w,r*g+.8,.35,(X,(r-1)*g/2,-.35),'g18',.2)
+        P=[(X+(k%c-(c-1)/2)*g,(k//c)*g,0) for k in range(n)]; s.box(.26,.26,.9,P,'main' if i==3 else 'g65'); s.box(.26,.26,.16,[(a,b,.9) for a,b,_ in P],'tan')
+        pts[f't{i}']=[X,(r-1)*g,1.1]; pts[f'f{i}']=[X,-.8,-.35]; x+=w+1.9
+    return s,dict(az=-90,el=40,w=1900,pts=pts)
+def threads():
+    s=S(); s.box(35,5,3,(0,2.5,0),'g18',.15); s.box(35,5,.28,(0,2.5,3),'g65'); s.box(34,1.6,.7,(0,1.2,6.6),'main',.2)
+    for k in range(64):
+        x=-16.4+32.8*k/63; out=k<54; c='warn' if out else 'main'
+        if out: s.tube([(x,-.12,6.7),(x+.12,-.3,5.6),(x-.1,-.35,4.6),(x+.05,-.3,3.7)],.075,c)
+        else: s.tube([(x,-.12,6.7),(x,-.12,.9)],.075,c); s.cyl(.14,.14,[(x,-.12,.9+.3*q) for q in range(6)],'dark',seg=12)
+    return s,dict(az=-90,el=9,w=1800,pts=dict(out=[-3,-.3,4.6],inn=[14.2,-.12,2],outl=[-16.4,-.3,3.5],outr=[11.2,-.3,3.5],inl=[11.7,0,.6],inr=[16.4,0,.6],dura=[-17.5,0,3.14],cortex=[-17.5,0,1.5],dev=[-17,.4,6.95]))
+def duracut():
+    s=S(); pts={}
+    for i,X in enumerate((0,19)):
+        s.box(16,7,3.6,(X,3.5,0),'g18',.15)
+        if i==0:
+            s.box(5,7,.4,[(X-5.5,3.5,3.6),(X+5.5,3.5,3.6)],'g65'); s.box(6,2.2,.4,(X,5.9,3.6),'g65')
+            for d in(-1,1): s.tube([(X+d*3,1.2,3.95),(X+d*3.7,1.2,4.7),(X+d*4.7,1.2,4.9)],.26,'warn'); s.tube([(X+d*3,2.8,3.95),(X+d*3.7,2.8,4.7),(X+d*4.7,2.8,4.9)],.26,'warn')
+        else: s.box(16,7,.4,(X,3.5,3.6),'g65')
+        for k in range(7):
+            x=X-2.1+.7*k; s.tube([(x,-.12,7.6),(x,-.12,1.4+.3*(k%3))],.08,'ink'); s.cyl(.14,.16,[(x,-.12,1.4+.3*(k%3)+.32*q) for q in range(4)],'warn',seg=12)
+        s.box(5.6,1.4,.5,(X,.6,7.5),'main',.15); pts[f't{i}']=[X,0,8.1]; pts[f'b{i}']=[X,0,0]; pts[f'd{i}']=[X+(5.5 if i==0 else 6),0,3.8]; pts[f'h{i}']=[X,.8,3.7]
+    return s,dict(az=-90,el=15,w=1700,pts=pts)
+def twodev():
+    s=S(); s.box(33,9,.35,(9,3,-.35),'g08',.2); _layers(s,32,7,9,[(0,2.7),(18,2.7)])
+    s.cyl(2.5,1.5,(0,0,4.9),'main',seg=56); s.cyl(2.2,.12,(0,0,6.4),'dark',seg=56); s.box(5.4,.1,.7,(0,1.4,6.28),'g40'); s.cyl(.3,.4,[(-1.95+1.3*k,-.1,4.3) for k in range(4)],'warn',seg=24)
+    s.cyl(2.5,1.9,(18,0,4.4),'main',seg=56); s.cyl(2.2,.12,(18,0,6.3),'dark',seg=56); s.box(5.4,.1,.7,(18,1.4,6.28),'g40')
+    for k in range(12):
+        x=18-2.1+4.2*k/11; X=18+(x-18)*1.35; z=1+.35*(k%3); s.tube([(x,-.12,4.5),(X,-.12,3.4),(X,-.12,z)],.05,'ink'); s.cyl(.11,.12,[(X,-.12,z+.28*q) for q in range(6)],'warn',seg=12)
+    return s,dict(az=-90,el=10,w=1700,pts=dict(a=[0,0,6.6],b=[18,0,6.5],ea=[1.95,-.1,4.4],eb=[20.8,-.1,1.6],scalp=[-7,0,6.6],skull=[-7,0,5.3],dura=[-7,0,4.14],cortex=[-7,0,2]))
+def price():
+    s=S(); pts={}
+    for i,n in enumerate((7,5)):
+        x=9*i; s.box(7,6,.5,(x,0,-.5),'g18',.4); P=[(x,0,.05+.6*k) for k in range(n)]; s.cyl(2.2,.5,P,'main' if i==0 else 'gray',seg=56); s.cyl(2.24,.12,[(a,b,z+.2) for a,b,z in P],'g65' if i==0 else 'white',seg=56)
+        s.cyl(1.6,.03,(x,0,.05+.6*(n-1)+.5),'g40' if i==0 else 'white',seg=48); pts[f't{i}']=[x,0,.6*n]; pts[f'f{i}']=[x,-3,-.5]
+    return s,dict(az=-90,el=20,w=1300,pts=pts)
+def note():
+    s=S(); s.box(6.4,8,.3,(0,0,-.3),'g18',.3); s.box(5.4,7,.12,(0,0,0),'white',.1); s.box(4.2,.12,.05,[(0,2.6-.9*k,.12) for k in range(3)],'g40')
+    s.tube([(-2.0,-.5,.2),(-1.6,.1,.2),(-1.2,-.5,.2),(-.8,.1,.2),(-.4,-.5,.2),(0,.1,.2),(.4,-.5,.2)],.09,'main')
+    s.tube([(.4,-.5,.35),(.75,-.8,1.0)],.12,'ink'); s.tube([(.75,-.8,1.0),(3.0,-2.7,5.2)],.33,'warn'); return s,dict(az=-66,el=32,w=900,pts=dict(tip=[.4,-.5,.3]))
+def voice():
+    s=S(); s.box(6.2,1.0,4.2,(0,0,1.4),'main',.4); s.raw("box(1.1,.9,1.1) | rot(0,45,0) | move(-1.6,0,1.4)",'main')
+    s.box(.42,.12,1,[(-2.1,-.5,3.0)],'g08'); [s.box(.42,.12,h,(-2.1+.7*i,-.5,3.5-h/2),'g08') for i,h in enumerate((1.0,1.9,2.8,1.5,2.4,1.1,.6)) if i]
+    s.cyl(1.5,.3,(0,0,-1.3),'g18',seg=48); s.cyl(.25,2.6,(0,0,-1.0),'gray',seg=28); return s,dict(az=-68,el=14,w=1000,pts=dict(m=[0,-.5,3.5]))
+F={f.__name__:f for f in(racks,chip,wafer,euv,power,coins,ships,tanks,stack,columns,office,cloudco,bank,site,gaswell,plant,datacenter,implant,depths,speech,bits,channels,people,brain,robothand,monitor,pins,threads,duracut,twodev,price,note,voice)}
+OUT=Path(__file__).resolve().parents[2]/'library'/'models'; TMP=Path(tempfile.gettempdir())/'ecom_model3d'; LOCK=threading.Lock()
 def go(n):
     s,c=F[n](); TMP.mkdir(exist_ok=True); c.setdefault('hpx',800); (TMP/(n+'.sculta')).write_text("\n".join(s.L),'utf-8'); (TMP/(n+'.cam.json')).write_text(json.dumps(c),'utf-8')
     r=subprocess.run(['sculta','eval','--scene','--no-strict','--out',n+'.glb',n+'.sculta'],cwd=TMP,capture_output=True,text=True,encoding='utf-8',errors='replace'); e=[l for l in (r.stdout+r.stderr).splitlines() if 'ERR' in l]
     if e: return n+' '+e[0][:300]
     r=subprocess.run(['node',str(Path(__file__).with_name('clay.mjs')),n+'.glb',n+'.webp',n+'.cam.json'],cwd=TMP,capture_output=True,text=True,encoding='utf-8')
     if r.returncode: return n+' '+r.stderr[-300:]
-    shutil.copy(TMP/(n+'.webp'),OUT); J=OUT/'models.json'; M=json.loads(J.read_text('utf-8')); j=json.loads((TMP/(n+'.json')).read_text('utf-8')); M[n]={"desc":M.get(n,{}).get("desc",""),"view":"front" if c.get("az")==-90 else "angle",**j,"sha256":hashlib.sha256((OUT/(n+".webp")).read_bytes()).hexdigest()}; J.write_text(json.dumps(M,ensure_ascii=False,indent=1),'utf-8',newline='\n'); return n+' ok'
+    shutil.copy(TMP/(n+'.webp'),OUT); J=OUT/'models.json'
+    with LOCK: M=json.loads(J.read_text('utf-8')); j=json.loads((TMP/(n+'.json')).read_text('utf-8')); M[n]={"desc":M.get(n,{}).get("desc",""),"view":"front" if c.get("az")==-90 else "angle",**j,"sha256":hashlib.sha256((OUT/(n+".webp")).read_bytes()).hexdigest()}; J.write_text(json.dumps(M,ensure_ascii=False,indent=1),'utf-8',newline='\n')
+    return n+' ok'
 if __name__=='__main__':
-    for n in sys.argv[1:]: print(go(n))
+    with ThreadPoolExecutor(3) as ex:   # 셋씩 함께 그림
+        for m in ex.map(go,sys.argv[1:]): print(m,flush=True)
