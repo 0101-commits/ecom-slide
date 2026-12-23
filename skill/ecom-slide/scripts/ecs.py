@@ -10,6 +10,7 @@
 #   build <회차>                발표 파일 하나로 묶기 → sessions/<회차>/ECOM_<회차>.html
 #   check <회차> [--shots]      화면 재기 + 규칙 점검 → work/check.md
 # 결과는 늘 JSON 한 줄(마지막 줄). 오류면 {"error": "..."}.
+import tempfile
 import argparse, base64, html, json, os, re, shutil, subprocess, sys, zipfile
 from pathlib import Path
 
@@ -780,7 +781,7 @@ def structure6(s, k, txt, add, i):
 
 
 OLD_FIELDS = {"concl": "결론 띠(헤드메시지로 옮김)", "aside": "오른쪽 요점 칸(본문 안으로)", "heading": "어깨끈(꼬리표로)", "read": "읽기 겹(화면으로)", "title": "짧은 제목(head 2줄로)", "theme": "강조색(초록 고정)"}
-BARE_NUM = re.compile(r"(?<![\d.])(\d+\.\d{2})(?![\d.%~]|\s*~|%p|bp|원|배|달러|억|조|만|명|건|개월|년|월|일|장|회|분기|p|포인트|백만|천|십억|엔|위안|유로|\s*(%|원|배|달러|억|조|명|bp|개월|엔))")
+BARE_NUM = re.compile(r"(?<![\d.])(\d+\.\d{2})(?![\d.%~]|\s*~|%p|bp|비트|원|배|달러|억|조|만|명|건|개월|년|월|일|장|회|분기|p|포인트|백만|천|십억|엔|위안|유로|\s*(%|원|배|달러|억|조|명|bp|개월|엔))")
 DATE = re.compile(r"\d{4}\.\d{2}")
 MEET2 = re.compile(r"(오늘|발표|회의|결정|기준)\s*\d{1,2}\.\d{1,2}")
 MEET = re.compile(r"\d{1,2}\.\d{1,2}(?=\s*(금통위|FOMC|회의|결정|발표|일|선거))")
@@ -1081,7 +1082,7 @@ def cmd_source(a):
     """소재 찾기 : 메르 블로그 새 글 → work/source.json, 후보표 work/source.html. 물음(ask), 등급(st), 그림(pics)은 사람이나 Claude 가 json 에 채우고 다시 부름"""
     import ecs_plan
     p = sess(a.name)
-    rows = ecs_plan.source(p, root(), a.days, tuple(x for x in a.ids.split(",") if x))
+    rows = ecs_plan.source(p, root(), a.days, tuple(x for x in a.ids.split(",") if x), tuple(x for x in a.cat.split(",") if x) or ecs_plan.CATS)
     good = [r for r in rows if not r.get("error")]
     say({"ok": True, "n": len(good), "error": [r["title"] for r in rows if r.get("error")], "no_ask": sum(1 for r in good if not r["ask"]), "file": str(p / "work" / "source.html"),
          "rows": [{k: r[k] for k in ("id", "date", "title", "nums", "data", "seen")} for r in good]})
@@ -1373,7 +1374,7 @@ def page_html(deck, lib, nofont=False, extra_head="", title=None, brand=True, ex
     payload = json.dumps(deck, ensure_ascii=False).replace("</", "<\\/")
     face = "" if nofont else font_face(payload + (js if v3 else ""), lib)
     m = deck.get("meta", {})
-    title = html.escape(title or f"ECOM {m.get('session', '')} · {m.get('title', '')}")
+    title = html.escape(title or ' '.join(x for x in ('ECOM', str(m.get('session', '')), str(m.get('title', ''))) if x))
     head_js = f"window.ECOM_LOGO={json.dumps(logo)};\n" if logo else ""
     return (f'<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>{title}</title>\n'
@@ -1420,7 +1421,10 @@ def run_browser(br, url, extra, timeout=180):
             "--virtual-time-budget=9000"] + extra + [url]
     if sys.platform.startswith("linux"):
         args.insert(1, "--no-sandbox")
-    return subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=timeout)
+    # 프로필을 따로 써야 여러 창을 함께 띄워도 서로 기다리다 멈추지 않음
+    with tempfile.TemporaryDirectory(prefix="ecs_br_", ignore_cleanup_errors=True) as prof:
+        args.insert(1, f"--user-data-dir={prof}")
+        return subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=timeout)
 
 
 # 점검 넓히기(5판) — deck.js deepCheck 결과 키 → 항목 이름 · 구분
@@ -1513,8 +1517,9 @@ def cmd_check(a):
             sd = p / "work" / "shots"
             sd.mkdir(parents=True, exist_ok=True)
             want = [int(x) for x in a.shots.split(",")] if a.shots != "all" else range(1, len(deck["slides"]) + 1)
-            for n in want:
-                run_browser(br, out.resolve().as_uri() + f"?still#{n}", ["--window-size=1280,720", f"--screenshot={sd / ('%02d.png' % n)}"], 60)
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(4) as ex:  # 넷씩 함께 찍음
+                list(ex.map(lambda n: run_browser(br, out.resolve().as_uri() + f"?still#{n}", ["--window-size=1280,720", f"--screenshot={sd / ('%02d.png' % n)}"], 60), want))
     seen = set()
     iss = [x for x in iss if not ((x["slide"], x["item"], x["msg"]) in seen or seen.add((x["slide"], x["item"], x["msg"])))]
     iss.sort(key=lambda x: (x["sev"] != "고칠 것", x["slide"]))
@@ -1551,7 +1556,7 @@ def main():
         x.add_argument("--" + k, type=int)
     x.add_argument("--n", type=int, default=12)
     x = sp.add_parser("table"); x.add_argument("name")
-    x = sp.add_parser("source"); x.add_argument("name"); x.add_argument("--days", type=int, default=14); x.add_argument("--ids", default="", help="글 번호를 쉼표로")
+    x = sp.add_parser("source"); x.add_argument("name"); x.add_argument("--days", type=int, default=14); x.add_argument("--ids", default="", help="글 번호를 쉼표로"); x.add_argument("--cat", default="", help="블로그 갈피에 든 말. 경제가 아닌 글은 건강,주절")
     x = sp.add_parser("terms"); x.add_argument("name"); x.add_argument("--answer", help="웹에서 받은 답 파일"); x.add_argument("--apply", action="store_true")
     x = sp.add_parser("lint"); x.add_argument("name")
     x = sp.add_parser("board"); x.add_argument("name")

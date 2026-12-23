@@ -77,11 +77,11 @@ def source_row(it, text, past):
             "pics": [{"kind": k, "name": n} for c, k, n in pics if c >= 2][:2], "seen": seen, "ask": "", "st": "블로그", "pick": False}
 
 
-def source(p, root, days=14, ids=()):
+def source(p, root, days=14, ids=(), cats=CATS):
     """새 글 목록 → 본문(비공개 작업 저장소의 work/source/) → work/source.json. 이미 적은 물음, 등급은 지우지 않음"""
     items = rss_items(web(f"https://rss.blog.naver.com/{BLOG}.xml"))
     cut = (datetime.now() - timedelta(days=days)).strftime("%Y.%m.%d")
-    items = [i for i in items if (i["id"] in ids if ids else i["date"] >= cut and any(c in i["cat"] for c in CATS))]
+    items = [i for i in items if (i["id"] in ids if ids else i["date"] >= cut and any(c in i["cat"] for c in cats))]
     d = p / "work" / "source"
     d.mkdir(parents=True, exist_ok=True)
     past, old = past_topics(root, p.name), {}
