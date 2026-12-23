@@ -202,6 +202,6 @@ def go(n):
     if e: return n+' '+e[0][:300]
     r=subprocess.run(['node',str(Path(__file__).with_name('clay.mjs')),n+'.glb',n+'.webp',n+'.cam.json'],cwd=TMP,capture_output=True,text=True,encoding='utf-8')
     if r.returncode: return n+' '+r.stderr[-300:]
-    shutil.copy(TMP/(n+'.webp'),OUT); J=OUT/'models.json'; M=json.loads(J.read_text('utf-8')); j=json.loads((TMP/(n+'.json')).read_text('utf-8')); M[n]={"desc":M.get(n,{}).get("desc",""),**j,"sha256":hashlib.sha256((OUT/(n+".webp")).read_bytes()).hexdigest()}; J.write_text(json.dumps(M,ensure_ascii=False,indent=1),'utf-8',newline='\n'); return n+' ok'
+    shutil.copy(TMP/(n+'.webp'),OUT); J=OUT/'models.json'; M=json.loads(J.read_text('utf-8')); j=json.loads((TMP/(n+'.json')).read_text('utf-8')); M[n]={"desc":M.get(n,{}).get("desc",""),"view":"front" if c.get("az")==-90 else "angle",**j,"sha256":hashlib.sha256((OUT/(n+".webp")).read_bytes()).hexdigest()}; J.write_text(json.dumps(M,ensure_ascii=False,indent=1),'utf-8',newline='\n'); return n+' ok'
 if __name__=='__main__':
     for n in sys.argv[1:]: print(go(n))

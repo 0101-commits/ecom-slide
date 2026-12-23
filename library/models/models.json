@@ -37,7 +37,8 @@
     0.9553
    ]
   },
-  "sha256": "d1657c811f7d07b8ff0842bebce4c072d0f5d17e00c4e72dd44b8b2cd0f5ca60"
+  "sha256": "d1657c811f7d07b8ff0842bebce4c072d0f5d17e00c4e72dd44b8b2cd0f5ca60",
+  "view": "angle"
  },
  "chip": {
   "desc": "AI 칩 분해, 기판 인터포저 GPU HBM",
@@ -77,7 +78,8 @@
     0.074
    ]
   },
-  "sha256": "c261f169fbc4df98608f70ed0088b2df6d0c641d81f1765e800da569b19d9ca5"
+  "sha256": "c261f169fbc4df98608f70ed0088b2df6d0c641d81f1765e800da569b19d9ca5",
+  "view": "angle"
  },
  "wafer": {
   "desc": "웨이퍼, 칩 200개 = 점유율",
@@ -169,7 +171,8 @@
     0.2797
    ]
   },
-  "sha256": "58c52645182c034fdf79a6c20b9561a16bbf76e532435bb87f1dfd88afc816e5"
+  "sha256": "58c52645182c034fdf79a6c20b9561a16bbf76e532435bb87f1dfd88afc816e5",
+  "view": "angle"
  },
  "euv": {
   "desc": "노광장비 안, 빛이 지나는 길",
@@ -209,7 +212,8 @@
     0.8473
    ]
   },
-  "sha256": "9a8c0393927119ea203430dc36b4f4808e14944bc6436b7f0be0770b304c2813"
+  "sha256": "9a8c0393927119ea203430dc36b4f4808e14944bc6436b7f0be0770b304c2813",
+  "view": "angle"
  },
  "power": {
   "desc": "전력 설비, 송전탑 변압기 배터리 랙 냉각",
@@ -245,7 +249,8 @@
     0.6087
    ]
   },
-  "sha256": "203493084d7f3480db6bf15b5ba36d5436f2245196c290bb13c86cf34ac0311f"
+  "sha256": "203493084d7f3480db6bf15b5ba36d5436f2245196c290bb13c86cf34ac0311f",
+  "view": "angle"
  },
  "stack": {
   "desc": "쌓은 층 둘을 정면 비교(24층, 30층)",
@@ -293,7 +298,8 @@
     0.9574
    ]
   },
-  "sha256": "9d36cdc209578731c9774f7df393167247f7ce7a8d7c32abaf311351960b354e"
+  "sha256": "9d36cdc209578731c9774f7df393167247f7ce7a8d7c32abaf311351960b354e",
+  "view": "front"
  },
  "columns": {
   "desc": "서버 기둥 다섯, 1단 = 0.1배",
@@ -357,56 +363,64 @@
     0.1809
    ]
   },
-  "sha256": "ab6db2ac619b4b18fc04f56173e73661cf588d4ac05a2458ee308775d6f69830"
+  "sha256": "ab6db2ac619b4b18fc04f56173e73661cf588d4ac05a2458ee308775d6f69830",
+  "view": "front"
  },
  "office": {
   "desc": "회사 건물",
   "w": 900,
   "h": 744,
   "pts": {},
-  "sha256": "f26421e81994af903bfec4cdf1ffe4c05936a78eaebcd538b497c5c44ebe12a0"
+  "sha256": "f26421e81994af903bfec4cdf1ffe4c05936a78eaebcd538b497c5c44ebe12a0",
+  "view": "angle"
  },
  "cloudco": {
   "desc": "클라우드 회사 건물",
   "w": 900,
   "h": 538,
   "pts": {},
-  "sha256": "22c54e434ec8ae5080bd83e1b11900867d212eb2199c1dfa167a12965a3e611c"
+  "sha256": "22c54e434ec8ae5080bd83e1b11900867d212eb2199c1dfa167a12965a3e611c",
+  "view": "angle"
  },
  "bank": {
   "desc": "은행",
   "w": 900,
   "h": 658,
   "pts": {},
-  "sha256": "fa7c3ed07082451ad9e8c0ddd9c26bf03204b10d7fb22741a3b742f9455c9c3c"
+  "sha256": "fa7c3ed07082451ad9e8c0ddd9c26bf03204b10d7fb22741a3b742f9455c9c3c",
+  "view": "angle"
  },
  "site": {
   "desc": "공사 중인 건물과 크레인",
   "w": 1000,
   "h": 728,
   "pts": {},
-  "sha256": "d53fd7dadab6259d5f2b2a2c8e9604e7f02bd1c86ad78460aa5c4a6c8e8ca748"
+  "sha256": "d53fd7dadab6259d5f2b2a2c8e9604e7f02bd1c86ad78460aa5c4a6c8e8ca748",
+  "view": "angle"
  },
  "gaswell": {
   "desc": "가스전과 땅속 수평 시추관",
   "w": 1000,
   "h": 708,
   "pts": {},
-  "sha256": "a12793bd20911a4b9e65724c2d85ccd8a3ed19b6706696df17c42bffde4cb14c"
+  "sha256": "a12793bd20911a4b9e65724c2d85ccd8a3ed19b6706696df17c42bffde4cb14c",
+  "view": "angle"
  },
  "plant": {
   "desc": "가스 발전소",
   "w": 1000,
   "h": 624,
   "pts": {},
-  "sha256": "164431fb4d3e95625eb039dd32261532bed6bb80f683be4ea884b3d4ee5d2531"
+  "sha256": "164431fb4d3e95625eb039dd32261532bed6bb80f683be4ea884b3d4ee5d2531",
+  "view": "angle"
  },
  "datacenter": {
   "desc": "데이터센터 두 동",
   "w": 1000,
   "h": 514,
   "pts": {},
-  "sha256": "cc5ce21b948a8d18622ba7cffe2b16258c6c26b035117c6238b3999e60300bb7"
+  "sha256": "cc5ce21b948a8d18622ba7cffe2b16258c6c26b035117c6238b3999e60300bb7",
+  "view": "angle"
  },
  "coins": {
   "desc": "동전 더미 넷(10, 10, 2, 18)",
@@ -454,7 +468,8 @@
     0.9494
    ]
   },
-  "sha256": "ed7ce755e89cdc05035837bd6cbd6f1fc1c5660f6358e60600326b90a0cc7d65"
+  "sha256": "ed7ce755e89cdc05035837bd6cbd6f1fc1c5660f6358e60600326b90a0cc7d65",
+  "view": "front"
  },
  "ships": {
   "desc": "컨테이너선 두 척(20개, 56개)",
@@ -486,7 +501,8 @@
     0.7275
    ]
   },
-  "sha256": "d022e80953083fb1f297379f60e366c54c8b8d340e12d28ded095646ada58e67"
+  "sha256": "d022e80953083fb1f297379f60e366c54c8b8d340e12d28ded095646ada58e67",
+  "view": "angle"
  },
  "tanks": {
   "desc": "수조 다섯, 수위 = 양",
@@ -554,6 +570,7 @@
     0.9076
    ]
   },
-  "sha256": "ed3aa1dc9a8e4efb828dfa12d0baff3ade8d64cad2d5e5816f453a8145f8605a"
+  "sha256": "ed3aa1dc9a8e4efb828dfa12d0baff3ade8d64cad2d5e5816f453a8145f8605a",
+  "view": "front"
  }
 }
