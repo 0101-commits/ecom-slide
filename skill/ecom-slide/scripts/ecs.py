@@ -1028,6 +1028,14 @@ def cmd_lint(a):
     if deck.get("schema") == 3:
         iss += lint_var(deck, lib_dir(), a.name, derived_kinds(p))
         iss += lint13(deck, lib_dir())
+        import ecs13, ecs_plan
+        def add(i, item, sev, msg):
+            iss.append({"slide": i, "item": item, "sev": sev, "msg": msg})
+        ecs_plan.fact_checks(deck, {**(load(p / "facts.json", {}) or {}), **(deck.get("facts") or {})}, add, ecs13.head_of, ecs13.body_text)
+        ecs_plan.pic_checks(deck, lib_dir(), add)
+        clash = ecs_plan.dict_clash(load(lib_dir() / "terms" / "glossary.json", {}) or {})
+        if clash:
+            add(0, "두 용어 사전 다름", "확인할 것", "문서규칙 사전의 이름으로 맞추기: " + ", ".join(clash[:6]))
     say({"ok": True, "fix": sum(1 for x in iss if x["sev"] == "고칠 것"), "confirm": sum(1 for x in iss if x["sev"] != "고칠 것"), "issues": iss})
 
 
@@ -1069,6 +1077,33 @@ def lint13(deck, lib):
     return iss
 
 
+def cmd_source(a):
+    """소재 찾기 : 메르 블로그 새 글 → work/source.json, 후보표 work/source.html. 물음(ask), 등급(st), 그림(pics)은 사람이나 Claude 가 json 에 채우고 다시 부름"""
+    import ecs_plan
+    p = sess(a.name)
+    rows = ecs_plan.source(p, root(), a.days, tuple(x for x in a.ids.split(",") if x))
+    good = [r for r in rows if not r.get("error")]
+    say({"ok": True, "n": len(good), "error": [r["title"] for r in rows if r.get("error")], "no_ask": sum(1 for r in good if not r["ask"]), "file": str(p / "work" / "source.html"),
+         "rows": [{k: r[k] for k in ("id", "date", "title", "nums", "data", "seen")} for r in good]})
+
+
+def cmd_terms(a):
+    """용어 검수 : 제미나이에 네 조각으로 동시에 → work/terms.json. 줄마다 do(채택, 받지 않음)를 적고 --apply"""
+    import ecs13, ecs_plan
+    p = sess(a.name)
+    deck = load(p / "deck.json")
+    if not deck:
+        say({"error": "deck.json 이 없어요"}, 1)
+    if not a.apply:
+        r = ecs_plan.terms(p, deck, ecs13.vis_texts, answer=a.answer)
+        say(r, 1 if r.get("error") else 0)
+    r = ecs_plan.terms_apply(p, deck)
+    if r.get("error"):
+        say(r, 1)
+    (p / "deck.json").write_text(json.dumps(deck, ensure_ascii=False, indent=1), encoding="utf-8")
+    say(r)
+
+
 def cmd_board(a):
     """계획 문 : outline.json(없으면 deck.json) → work/board.html(헤드만 읽는 판) + 점검(rules/6_check.md C01)"""
     p = sess(a.name)
@@ -1086,8 +1121,14 @@ def cmd_board(a):
     has_src = any(x.is_file() for x in (p / "자료").glob("*")) if (p / "자료").exists() else False
     ecs13.plan_checks(d, add, glossary_words(lib), has_src)
     add_meaning(iss, lib)
+    import ecs_plan
+    mocks = {m["id"]: m for m in load(lib / "library" / "mockups" / "mockups.json", {"mockups": []})["mockups"]}
+    if src == "outline.json":
+        ecs_plan.pic_plan(d, mocks, add, ecs13.is_body)
+    ids = list(dict.fromkeys(x.get("mock") for s in d.get("slides", []) for x in s.get("pics") or [] if isinstance(x, dict) and x.get("mock") in mocks))
+    pic = ecs_plan.thumbs(ids, mocks, lib, p / "work" / "pics", page_html, run_browser, browser()) if ids else {}
     out = p / "work" / "board.html"
-    out.write_text(ecs13.board_html(d, iss, (d.get("meta") or {}).get("title", a.name)), encoding="utf-8")
+    out.write_text(ecs13.board_html(d, iss, (d.get("meta") or {}).get("title", a.name), pic), encoding="utf-8")
     say({"ok": True, "from": src, "file": str(out), "fix": sum(1 for x in iss if x["sev"] == "고칠 것"),
          "confirm": sum(1 for x in iss if x["sev"] != "고칠 것"), "issues": iss})
 
@@ -1510,6 +1551,8 @@ def main():
         x.add_argument("--" + k, type=int)
     x.add_argument("--n", type=int, default=12)
     x = sp.add_parser("table"); x.add_argument("name")
+    x = sp.add_parser("source"); x.add_argument("name"); x.add_argument("--days", type=int, default=14); x.add_argument("--ids", default="", help="글 번호를 쉼표로")
+    x = sp.add_parser("terms"); x.add_argument("name"); x.add_argument("--answer", help="웹에서 받은 답 파일"); x.add_argument("--apply", action="store_true")
     x = sp.add_parser("lint"); x.add_argument("name")
     x = sp.add_parser("board"); x.add_argument("name")
     sp.add_parser("history")

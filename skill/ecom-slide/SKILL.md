@@ -26,14 +26,18 @@ description: ECOM 경제 스터디 발표를 HTML 파일 하나로 만든다(13�
 - ECOM 회차: 본문 장 수(20~24, 25~30, 31~36) / 표지 6종(`preview` 로 A 주제 그래픽, B 초록 타일, C 짙은 초록 전면, D 큰 숫자, E 흰 바탕 아래 띠, F 겹친 판) / 깊이(입문, 실무) / 토의 질문 수(2, 3). 답은 `meta.length`, `meta.cover`, `meta.depth`, `meta.questions`.
 - 새 주제(ECOM 회차 아님): 목적과 독자(보고, 설명, 제안, 결정, 교육 + 읽는 사람) / 틀(ECOM, 벤토 = `meta.frame`) / 주제 팩(`ecs.py packs <팩>`) / 본문 장 수. 답은 `meta.purpose`, `meta.reader`, `meta.frame`, `meta.pack`, `meta.length`.
 
+## 2-1. 소재 찾기 (1권 S19, 사용자가 글을 넘기지 않았을 때)
+- `ecs.py source <회차>`(최근 2주, `--days 30`, 글을 정했으면 `--ids 번호,번호`) → `work/source/` 글을 읽고 `work/source.json` 의 `ask`, `st`, `data`, `pics` 를 채움 → 다시 부르면 `work/source.html` 후보표 → AskUserQuestion 으로 고르기.
+
 ## 3. 사실표: 작성하는 날의 최신 숫자, 열쇠 없이
 - `ecs.py read <회차>` → `work/자료.txt`. `ecs.py series --q <지표>` → `ecs.py fetch <회차> <id> --since 2021.01`(ECOS 공개 시험 열쇠, FRED). 못 받으면 그 문장을 전하고 자료, 웹 검색 숫자로.
-- `sessions/<회차>/facts.json`: `{"키": {"series", "period", "value", "unit", "source", "got"}}`. 없는 숫자는 만들지 않는다.
+- `sessions/<회차>/facts.json`: `{"키": {"series", "period", "value", "unit", "source", "got", "st"}}`. `st` = 확인, 보도, 계산(`note` 에 식), 블로그(6권 C08). 없는 숫자는 만들지 않는다.
 
 ## 4. 스토리라인과 헤드 → 스토리보드 확인 1번 (1권, 2권)
 - `work/outline.json` 을 네 층으로 쓴다: `meta.srcmap`(원글 지도: 글마다 단계와 연결고리) → `meta.chain`(물음 사슬: 묶음마다 ask, answer) → 장 차례(주제 이어짐 먼저, 날짜가 거꾸로 가면 헤드에 날짜) → 장마다 `role`, `ask`, `head`, `leave`, `why`, `date`, `place`.
 - 헤드 = 「받는 말 + 원인 → 결과 사실 + 뜻」 두 줄(2권 문형, 받는 말 6종, 헤드 점검 12).
-- `ecs.py board <회차>` → `work/board.html`(헤드만 읽는 판) + 계획 문 점검. 고칠 것 0 이 되면 board.html 을 보이고 AskUserQuestion 「이 흐름대로 만들까요?」(이대로 / 고칠 곳 말하기).
+- 본문 장마다 `pics` 에 그림 후보 둘: `[{"mock":"V433","why":"추천 이유","unit":"서버 1단 = 0.1배"}, ...]`(3권 D28, `library/mockups/index.md`). 쓴 숫자의 등급은 `st`.
+- `ecs.py board <회차>` → `work/board.html`(헤드와 그림 후보를 함께 보는 판) + 계획 문 점검. 고칠 것 0 이 되면 board.html 을 보이고 AskUserQuestion 「이 흐름대로 만들까요?」(이대로 / 고칠 곳 말하기).
 
 ## 5. 장 만들기 (3권, 4권, 5권)
 - `sessions/<회차>/deck.json`, `"schema": 3`. 모든 본문 장에 `eyebrow{group,topic,basis}`, `head`, `foot{notes,source,asof}`, 그리고 **장 설계 카드 `brief`**(role, ask, msg, rel, dia, areas, colors, explain, asks, leave).
@@ -47,6 +51,7 @@ description: ECOM 경제 스터디 발표를 HTML 파일 하나로 만든다(13�
 
 ## 6. 묶기, 점검 (6권)
 - `ecs.py build <회차>` → `ecs.py check <회차> --shots all`(화면 문) → 고칠 것 0 까지(최대 3번). 2번 고쳐도 남는 장은 사전 견본의 기본 배치로 되돌리고 「되돌린 장」.
+- 용어 검수(회차마다 한 번, 6권 C10): `ecs.py terms <회차>` → `work/terms.json` 줄마다 `do` 적기 → `ecs.py terms <회차> --apply` → lint, build, check 다시. 몇 건을 받고 뺐는지 사용자에게 알린다.
 - 공통 문서 규칙 점검: build 뒤 `python ~/PC-mem/문서규칙/check.py sessions/<회차>/ECOM_<회차>.html --kind ECOM` 을 돌려 「고침」 줄을 고친다(가운뎃점, 줄표, 쓰지 않는 말). `ecs.py check` 도 `check.py` 가 있으면 같은 점검을 함께 돌려 결과 파일(`work/check.md`) 맨 아래에 붙인다. 파일이 없으면(다른 사람 PC) 조용히 건너뛴다.
 - **검수 에이전트**: 캡처를 30장씩 Agent(general-purpose, model sonnet)에게 맡겨 6권 검수 점검표 20가지로 보게 하고, 실제 문제만 고친 뒤 build, check 를 다시.
 - 사용자가 한 장을 지적하면 같은 문제가 있는 다른 장(부록 포함)도 같이 고친다(6권 C06). 새 지적은 6권 C07 고리대로 규칙 카드, 점검, 사전에.

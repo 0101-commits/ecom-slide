@@ -1,6 +1,7 @@
 # 13판 점검 시험(합성 계획표와 덱, 공개 주제) — python -X utf8 tests/test13.py
 # 계획 문(날짜 역순, 주제 끊김, 이어지는 장, 남긴 물음), 헤드 점검, 설계 문(같은 관계 같은 배치, 이어지는 장 같은 도식)이
 # 걸려야 할 곳에서 걸리고 고친 꼴에서는 안 걸리는지 본다.
+import json
 import sys
 from pathlib import Path
 
@@ -111,5 +112,62 @@ check(any("SOFR" in x["msg"] and "사전 풀이" in x["msg"] for x in g), "사�
 fm = ecs.fill_models({"img": "model:bank", "t": "model 값"}, lib)
 check(fm["img"].startswith("data:image/webp;base64,") and fm["t"] == "model 값", "model:이름 은 그림으로, 다른 글은 그대로")
 check(ecs.fill_models("model:bank", lib, "../library/models") == "../library/models/bank.webp", "공개 갤러리는 파일로 이음")
+print("사실 등급, 그림 점검, 그림 후보, 소재")
+import ecs_plan
+def pl(fn, deck, x):
+    out = []
+    add = lambda i, item, sev, msg: out.append((i, item, sev, msg))
+    fn(deck, x, add, ecs13.head_of, ecs13.body_text) if fn is ecs_plan.fact_checks else fn(deck, x, add)
+    return out
+F0 = {"a": {"value": 12.5, "unit": "%", "source": "메르 블로그"}, "b": {"value": 30, "unit": "조 원", "source": "한국은행", "st": "확인"}}
+def bl(head, item, **k):
+    return {"slides": [{"kind": "blocks", "head": head, "blocks": [{"type": "nodes", "items": [{"t": item}]}], **k}]}
+check(has(pl(ecs_plan.fact_checks, bl("점유율은 12.5%임", "x"), F0), "블로그 숫자", 1), "헤드의 블로그 숫자가 걸림")
+check(any(x[2] == "고칠 것" for x in pl(ecs_plan.fact_checks, bl("x", "점유율 12.5%", brief={"facts": ["a"]}), F0)), "본문의 블로그 숫자에 추정이 없으면 고칠 것")
+check(not has(pl(ecs_plan.fact_checks, bl("30조 원", "점유율 12.5%(추정)"), F0), "블로그 숫자"), "추정을 붙인 본문과 확인 등급 헤드는 통과")
+check(not has(pl(ecs_plan.fact_checks, bl("2012.5%와 112.5%", "x"), F0), "블로그 숫자"), "다른 숫자의 일부는 걸리지 않음")
+bad = {"slides": [{"kind": "xmodel", "img": "model:racks", "compare": True, "scale": {"n": 10, "per": 20, "total": 300}}, {"kind": "xflow", "flows": [{"t": ""}]}, {"kind": "xlanes", "lanes": [{"v": 50}, {"v": 30}]},
+                  {"kind": "xflow", "flows": [{"t": "", "with": 2}, {"t": "배분"}]}, {"kind": "xmodel", "img": "model:columns", "compare": True, "lines": [1], "scale": {"n": 23, "per": .1, "total": 2.3}}]}
+pc = pl(ecs_plan.pic_checks, bad, lib)
+check(all(has(pc, n, i) for n, i in (("모형 개수", 1), ("비교 모형", 1), ("관계도 화살표", 2), ("비율 합", 3))), "일부러 틀린 그림 넷이 모두 걸림")
+check(not has(pc, "관계도 화살표", 4) and not [x for x in pc if x[0] == 5], "이름을 같이 쓰는 화살표와 맞는 모형은 통과")
+MK = {"V1": {"kind": "xmodel"}, "V2": {"kind": "xflow"}}
+def pplan(o):
+    out = []
+    ecs_plan.pic_plan(o, MK, lambda i, item, sev, msg: out.append((i, item, sev, msg)), ecs13.is_body)
+    return out
+pp = pplan({"slides": [{"kind": "blocks", "pics": [{"mock": "V1", "why": "크기"}]}, {"kind": "blocks", "pics": [{"mock": "V1", "why": "크기"}, {"mock": "V2", "why": "관계"}]}]})
+check(has(pp, "그림 후보", 1) and not has(pp, "그림 후보", 2), "그림 후보가 하나면 걸리고 둘이면 통과")
+rs = ecs_plan.rss_items("<item><category><![CDATA[경제]]></category><title><![CDATA[제목]]></title><guid>https://blog.naver.com/x/224527449434</guid><pubDate>Wed, 23 Dec 2026 08:22:38 +0900</pubDate></item>")
+check(rs and rs[0]["id"] == "224527449434" and rs[0]["date"] == "2026.12.23", "새 글 목록에서 번호와 날짜를 읽음")
+tr = ecs_plan.parse_rows("| 장 | 구분 | 원문 | 바꿀 말 | 이유 |\n|---|---|---|---|---|\n| 3 | 용어 | 총차입 | 총차입금 | 표준 |", "총차입 규모")
+check(len(tr) == 1 and tr[0]["slide"] == 3 and tr[0]["found"], "제미나이 표에서 고칠 줄을 읽음")
+FC = lambda d, f=F0: pl(ecs_plan.fact_checks, d, f)
+fixes = lambda out: [x for x in out if x[1] == "블로그 숫자" and x[2] == "고칠 것"]
+check(fixes(FC({"slides": [{"kind": "xmodel", "head": "x", "scale": {"fact": "a"}}]})), "블로그 값으로 그림 크기를 정하면 글에 없어도 걸림")
+check(fixes(FC({"slides": [{"kind": "xbars", "head": "x", "data": [{"v": 12.5}], "brief": {"facts": ["a"]}}]})), "그림 자료의 블로그 값이 걸림")
+check(fixes(FC(bl("금리 5%임", "x", brief={"facts": ["c"]}), {"c": {"value": 5, "unit": "%", "st": "블로그"}})), "적어 둔 한 자리 값도 찾음")
+check(has(FC(bl("3.5% 하락", "x"), {"c": {"value": -3.5, "unit": "%", "st": "블로그"}}), "블로그 숫자", 1), "음수 값은 부호 없는 글에서도 찾음")
+check(has(FC(bl("x", "점유율 12.5% " + "가" * 60 + " 다른 값은 추정"), F0), "블로그 숫자", 1), "먼 곳의 추정은 인정하지 않음")
+odd = FC(bl("x", "y"), {"c": {"value": 55, "st": "원글"}})
+check(has(odd, "모르는 사실 등급") and not has(odd, "사실 등급 없음"), "모르는 등급은 등급 없음과 나눠 알림")
+check(has(pl(ecs_plan.pic_checks, {"slides": [{"kind": "xlanes", "lanes": [{"v": "60%"}]}]}, lib), "비율 합", 1) and has(pplan({"slides": [{"kind": "blocks", "pics": ["V1", "V2"]}]}), "그림 후보", 1), "모양이 틀린 값도 멈추지 않고 알림")
+sw = ecs_plan.swap
+check(sw("총차입 규모, 총차입금", "총차입", "총차입금") == "총차입금 규모, 총차입금" and sw("금리와 기준금리", "금리", "기준금리") == "기준금리와 기준금리", "이미 바뀐 자리는 두 번 바꾸지 않음")
+import tempfile
+with tempfile.TemporaryDirectory() as td:
+    tp = Path(td); (tp / "work").mkdir(); tf = tp / "work" / "terms.json"; ans = tp / "a.md"
+    dk = {"slides": [{"head": "총차입 규모"}]}
+    vt = lambda s: [("head", s["head"])]
+    check("error" in ecs_plan.terms_apply(tp, dk), "검수 파일이 없으면 오류 문구")
+    ans.write_text("| 1 | 용어 | 총차입 | 총차입금 | 표준 |", encoding="utf-8"); ecs_plan.terms(tp, dk, vt, answer=ans)
+    q = json.loads(tf.read_text(encoding="utf-8")); q[0]["do"] = "채택"; tf.write_text(json.dumps(q), encoding="utf-8")
+    ans.write_text("표 없음", encoding="utf-8")
+    check("error" in ecs_plan.terms(tp, dk, vt, answer=ans) and json.loads(tf.read_text(encoding="utf-8"))[0]["do"] == "채택", "못 읽은 답이 적어 둔 판단을 지우지 않음")
+    ecs_plan.terms_apply(tp, dk); ecs_plan.terms_apply(tp, dk)
+    check(dk["slides"][0]["head"] == "총차입금 규모", "두 번 반영해도 글이 그대로")
+with tempfile.TemporaryDirectory() as td:
+    (Path(td) / "용어사전.md").write_text("| ID | 뜻 | 회사 | ECOM | 화면 | 대외 | 쓰지 않는 말 | 등급 | 근거 |\n|---|---|---|---|---|---|---|---|---|\n| 경제.x | 뜻 | 가 | 총차입금 | 가 | 가 | 총차입, 빚 | 고침 | - |\n", encoding="utf-8")
+    check(len(ecs_plan.dict_clash({"words": {"총차입": "뜻", "총차입금": "뜻"}}, td)) == 1 and not ecs_plan.dict_clash({"words": {"총차입": ""}}, td + "/없음"), "두 사전의 이름이 다르면 알리고, 폴더가 없으면 건너뜀")
 print("모두 통과" if ok else "실패 있음")
 sys.exit(0 if ok else 1)
