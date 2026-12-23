@@ -2,7 +2,7 @@
 #  · JSON 은 모든 글 값(열쇠 이름 포함)을 하나씩, 그 밖의 글 파일은 줄마다 끝까지 고객명 열쇠 해시와 대조
 #    (열쇠 = 환경 변수 ECOM_HASH_KEY. 없으면 이름 대조만 건너뛰고 알림)
 #  · 골격 · 목록에 정해진 칸 말고 다른 칸이 있으면 실패
-#  · 그림 · PPTX · 엑셀 같은 파일이 들어오면 실패(글꼴 빼고)
+#  · 그림 · PPTX · 엑셀 같은 파일이 들어오면 실패(글꼴, 그리고 우리가 구운 입체 모형 = library/models/models.json 의 sha256 과 똑같은 파일 빼고)
 # 실행: python tools/check_public.py [저장소 경로]
 import json, re, sys
 from pathlib import Path
@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from ref_build import hash_key, hit  # noqa: E402
 
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
-TEXT = {".json", ".md", ".py", ".js", ".css", ".html", ".yml", ".yaml", ".txt", ".ps1", ".cmd", ".svg"}
+TEXT = {".json", ".md", ".py", ".js", ".mjs", ".css", ".html", ".yml", ".yaml", ".txt", ".ps1", ".cmd", ".svg"}
 TEXT_NAMES = {".gitignore", ".gitattributes"}
 ALLOW_BIN = re.compile(r"^style/fonts/.+\.woff2$")
 SKEL_KEYS = {"w", "h", "body", "boxes", "lines"}
@@ -19,6 +19,16 @@ BOX_KEYS = {"k", "x", "y", "w", "h", "fill", "line", "rot", "chars", "paras", "s
 LINE_KEYS = {"x1", "y1", "x2", "y2", "arrow"}
 ITEM_KEYS = {"id", "s", "t", "tn", "ch", "kind", "layout", "nb", "ns", "cols", "rows", "steps", "tbl", "cht", "pic"}
 SKIP = {"rules/client_hash.json"}
+
+
+def own_model(f, rel):
+    """tools/model3d 로 구운 모형 그림만 허용 : 목록에 이름과 sha256 이 있어야 함"""
+    m = re.fullmatch(r"library/models/([a-z0-9_]+)\.webp", rel)
+    if not m:
+        return False
+    import hashlib
+    o = json.loads((ROOT / "library" / "models" / "models.json").read_text(encoding="utf-8")).get(m[1], {})
+    return o.get("sha256") == hashlib.sha256(f.read_bytes()).hexdigest()
 
 
 def json_strings(o, path=""):
@@ -51,7 +61,7 @@ def main():
         if rel.startswith((".git/", ".omc/")) or "__pycache__/" in rel or rel in SKIP or rel == "style/preview.html":
             continue
         if f.suffix.lower() not in TEXT and f.name not in TEXT_NAMES:
-            if not ALLOW_BIN.match(rel):
+            if not ALLOW_BIN.match(rel) and not own_model(f, rel):
                 bad.append(f"올리면 안 되는 파일 : {rel}")
             continue
         txt = f.read_text(encoding="utf-8", errors="ignore")

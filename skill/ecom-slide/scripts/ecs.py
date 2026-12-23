@@ -871,6 +871,16 @@ LIMITS13 = {
     "xshop": [("L", 3, 3, "왼쪽 폭포 막대"), ("R", 3, 3, "오른쪽 폭포 막대")],
     "xpedal": [("bars", 2, 3, "막대")],
     "xspice": [("taste", 3, 3, "제도"), ("steps", 3, 3, "단계")],
+    "xmodel": [("labels", 0, 11, "이름표"), ("nums", 0, 6, "번호"), ("list", 0, 6, "번호 풀이"), ("side", 0, 3, "읽는 칸"), ("rows", 0, 7, "값 줄")],
+    "xflow": [("nodes", 3, 4, "대상"), ("cards", 0, 2, "글 상자"), ("flows", 2, 6, "화살표")],
+    "xlanes": [("lanes", 2, 4, "나뉜 흐름"), ("foot3", 0, 3, "아래 풀이")],
+    "xpolar": [("a", 12, 12, "지난해 달"), ("b", 1, 12, "올해 달"), ("side", 0, 3, "풀이")],
+    "xrings": [("years", 3, 7, "해"), ("side", 0, 3, "풀이")],
+    "xdays": [("picks", 0, 3, "짚은 날"), ("legend", 4, 4, "범례")],
+    "xmonths": [("picks", 0, 3, "짚은 날"), ("side", 0, 3, "풀이")],
+    "xridge": [("months", 6, 12, "달"), ("side", 0, 3, "풀이")],
+    "xgrid": [("marks", 0, 5, "짚은 칸"), ("leg", 7, 7, "범례"), ("side", 0, 3, "풀이")],
+    "xbars": [("picks", 0, 3, "짚은 날"), ("bands", 0, 5, "기간 띠"), ("side", 0, 3, "풀이")],
 }
 # 13판 비유 그림의 이름표 칸 — 「비유 = 표준 용어」 꼴이어야 함(1권 S13). 꼴이 아니면 「확인할 것」
 META_TAGS13 = {"xtub": ["tank.t", "level.t", "drain.t"], "xbook": ["debt.t", "bank.t", "move.t"], "xpedal": ["acc.t", "brk.t"], "xloan": ["home.right"]}
@@ -1024,7 +1034,22 @@ def cmd_lint(a):
 # ───────── 13판 점검(ecs13.py) : 헤드 점검, 설계 문, 계획 문(board) ─────────
 def glossary_words(lib):
     g = load(lib / "terms" / "glossary.json", {}) or {}
-    return g.get("words", g) if isinstance(g, dict) else {}
+    need = set(g.get("explain", [])) if isinstance(g, dict) else set()
+    return {k: v for k, v in g.get("words", g).items() if k not in need} if isinstance(g, dict) else {}
+
+
+def add_meaning(iss, lib):
+    """용어 지적에 사전 풀이를 붙임 : 13판 화면에는 사전 풀이가 뜨지 않으므로 장에 옮겨 적게 함"""
+    g = load(lib / "terms" / "glossary.json", {}) or {}
+    mean = {}
+    for k in g.get("explain", []):
+        m = re.search(r"\(([^)]+)\)$", k)
+        for n in {k, m.group(1) if m else k}:
+            mean[n] = g["words"][k]
+    for x in iss:
+        t = re.search(r"「([^」]+)」", x["msg"]) if x["item"] in ("되물음 이게 뭐야", "개념 장 없는 큰 용어") else None
+        if t and t.group(1) in mean:
+            x["msg"] += f". 사전 풀이: {mean[t.group(1)]}"
 
 
 def lint13(deck, lib):
@@ -1037,8 +1062,10 @@ def lint13(deck, lib):
         ecs13.head_checks(deck, add, gl)
         ecs13.design_checks(deck, lib, add, gl)
         ecs13.text_rules(deck, add)
+        ecs13.term_rules(deck, add, (load(lib / "terms" / "glossary.json", {}) or {}).get("same", []))
     except Exception as e:  # 점검 코드 오류도 숨기지 않음
         add(0, "13판 점검 오류", "고칠 것", f"{type(e).__name__}: {e}")
+    add_meaning(iss, lib)
     return iss
 
 
@@ -1058,6 +1085,7 @@ def cmd_board(a):
         iss.append({"slide": i, "item": item, "sev": sev, "msg": msg})
     has_src = any(x.is_file() for x in (p / "자료").glob("*")) if (p / "자료").exists() else False
     ecs13.plan_checks(d, add, glossary_words(lib), has_src)
+    add_meaning(iss, lib)
     out = p / "work" / "board.html"
     out.write_text(ecs13.board_html(d, iss, (d.get("meta") or {}).get("title", a.name)), encoding="utf-8")
     say({"ok": True, "from": src, "file": str(out), "fix": sum(1 for x in iss if x["sev"] == "고칠 것"),
@@ -1275,8 +1303,23 @@ def kick_art(d):
     return out or None
 
 
-def page_html(deck, lib, nofont=False, extra_head="", title=None, brand=True, extra_parts=None):
+def fill_models(o, lib, link=None):
+    """"model:이름" → library/models/<이름>.webp. 발표 파일은 그림을 안에 넣고, 공개 갤러리는 link 폴더의 파일로 이음."""
+    if isinstance(o, dict):
+        return {k: fill_models(v, lib, link) for k, v in o.items()}
+    if isinstance(o, list):
+        return [fill_models(v, lib, link) for v in o]
+    if isinstance(o, str) and re.fullmatch(r"model:[a-z0-9_]+", o):
+        f = Path(lib) / "library" / "models" / (o[6:] + ".webp")
+        if not f.exists():
+            say({"error": f"입체 모형 {o[6:]} 이 없어요. library/models/models.json 에서 고르세요"}, 1)
+        return f"{link}/{f.name}" if link else "data:image/webp;base64," + base64.b64encode(f.read_bytes()).decode()
+    return o
+
+
+def page_html(deck, lib, nofont=False, extra_head="", title=None, brand=True, extra_parts=None, model_link=None):
     v3 = deck.get("schema") == 3
+    deck = fill_models(deck, lib, model_link)
     css, js, logo = engine(lib, v3, brand, extra_parts)
     if v3:  # 지도 장이 있으면 그 범위 나라 윤곽 + d3-geo(내장, 오프라인)를 넣음
         import copy
@@ -1377,6 +1420,18 @@ def screen_issues3(screen):
     return iss
 
 
+def doc_rules_check(html_path):
+    """공통 문서 규칙 check.py(~/PC-mem/문서규칙/)가 있을 때만 발표 파일을 점검한다. 없으면 None(조용히 건너뜀)."""
+    cp = Path.home() / "PC-mem" / "문서규칙" / "check.py"
+    if not cp.exists():
+        return None
+    try:
+        r = subprocess.run([sys.executable, "-X", "utf8", str(cp), str(html_path), "--kind", "ECOM"], capture_output=True, text=True, encoding="utf-8", timeout=120)
+        return (r.stdout or "").strip() or None
+    except Exception:
+        return None
+
+
 def cmd_check(a):
     p = sess(a.name)
     lib = lib_dir()
@@ -1426,6 +1481,9 @@ def cmd_check(a):
              f"- 고칠 것 {sum(1 for x in iss if x['sev'] == '고칠 것')} · 확인할 것 {sum(1 for x in iss if x['sev'] != '고칠 것')}", "",
              "| 장 | 항목 | 구분 | 내용 |", "|---|---|---|---|"]
     lines += [f"| {x['slide'] or '전체'} | {x['item']} | {x['sev']} | {x['msg']} |" for x in iss]
+    doc = doc_rules_check(out)
+    if doc:
+        lines += ["", "## 공통 문서 규칙 점검(check.py)", "", "```", doc, "```"]
     (p / "work" / "check.md").write_text("\n".join(lines), encoding="utf-8")
     say({"ok": True, "screen_checked": bool(screen), "fix": sum(1 for x in iss if x["sev"] == "고칠 것"),
          "confirm": sum(1 for x in iss if x["sev"] != "고칠 것"), "report": str(p / "work" / "check.md"),

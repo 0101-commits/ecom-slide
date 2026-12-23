@@ -1069,6 +1069,51 @@
   "xspice": [
    "define",
    "proc"
+  ],
+  "xmodel": [
+   "rank",
+   "share",
+   "inside",
+   "define",
+   "proc",
+   "pair",
+   "trend"
+  ],
+  "xflow": [
+   "cause",
+   "layer",
+   "proc"
+  ],
+  "xpolar": [
+   "trend",
+   "pair"
+  ],
+  "xrings": [
+   "trend",
+   "dist"
+  ],
+  "xmonths": [
+   "trend",
+   "dist"
+  ],
+  "xridge": [
+   "dist"
+  ],
+  "xdays": [
+   "dist",
+   "trend"
+  ],
+  "xbars": [
+   "trend",
+   "event"
+  ],
+  "xgrid": [
+   "trend",
+   "dist"
+  ],
+  "xlanes": [
+   "share",
+   "pair"
   ]
  }
 }
