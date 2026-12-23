@@ -499,3 +499,13 @@ def text_rules(deck, add):
         m = SLIDE_NO.search(body_text(s))
         if m:
             add(i, "장 번호 글", FIX, f"「{m.group(0)}」 — 장 번호를 글에 쓰지 않음(4권 B16)")
+
+
+def term_rules(deck, add, same):
+    """같은 말 묶음(terms/glossary.json same): 대표 낱말이 아닌 말이 보이는 글에 있으면 확인할 것(4권 B13)"""
+    for i, s in enumerate(deck.get("slides", []), 1):
+        txt = body_text(s)
+        for grp in same or []:
+            for w in grp[1:]:
+                if re.search(r"(?<![가-힣A-Za-z])" + re.escape(w) + r"(?![가-힣A-Za-z])", txt):
+                    add(i, "같은 말 묶음", CONF, f"「{w}」 → 대표 낱말 「{grp[0]}」(4권 B13, terms/glossary.json)")
