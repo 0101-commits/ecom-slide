@@ -10,13 +10,19 @@ LIB_FILES = ["style/deck.css", "style/deck.js", "style/SCHEMA3.md", "style/SCHEM
              "rules/1_story.md", "rules/2_head.md", "rules/3_design.md", "rules/4_body.md", "rules/5_screen.md", "rules/6_check.md", "rules/changelog.md", "rules/지적기록.md", "rules/map13.md", "rules/tone.json", "rules/mockup_map.md", "style/SCHEMA4.md", "style/SCHEMA6_blocks.md", "terms/glossary.json",
              "library/dict13/samples.json", "library/dict13/README.md", "library/mockups/mockups.json", "library/mockups/xtypes.json", "library/packs/packs.json", "library/mockups/index.md", "library/catalog.json", "data/series_ids.json"]
 LIB_DIRS = ["library/models", "style/parts", "style/brand", "style/fonts", "style/geo", "style/vendor", "style/icons", "style/tossface"]
+# 자료가 아닌 것(맥 Finder 의 .DS_Store 등). 복사, zip, 「그 자리에 파일이 있나」 판정이 모두 이 한 벌로 센다
+SKIP_PARTS = {"__pycache__", ".omc", ".DS_Store"}
+
+
+def is_data(p):
+    return p.is_file() and not (SKIP_PARTS & set(p.parts))
 
 
 def lib_items():
     out = [ROOT / f for f in LIB_FILES if (ROOT / f).exists()]
     out += sorted((ROOT / "style").glob("SCHEMA4_*.md"))
     for d in LIB_DIRS:
-        out += sorted(p for p in (ROOT / d).rglob("*") if p.is_file() and not ({"__pycache__", ".omc", ".DS_Store"} & set(p.parts)))
+        out += sorted(p for p in (ROOT / d).rglob("*") if is_data(p))
     return out
 
 
@@ -30,8 +36,8 @@ ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".omc", ".DS_Store")
 KEEP = ["style/brand"]   # ECOM 로고 · Kick-off 그림
 
 
-def has_files(d):
-    return d.is_dir() and any(p.is_file() for p in d.rglob("*"))
+def has_files(d):  # .DS_Store 만 있는 자리는 빈 자리(복사, zip 에 들어갈 파일이 없음)
+    return d.is_dir() and any(is_data(p) for p in d.rglob("*"))
 
 
 if a.study != "-":
@@ -68,7 +74,7 @@ if a.zip and not has_files(ROOT / "style" / "brand"):
 if a.zip:
     with zipfile.ZipFile(a.zip, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(src.rglob("*")):
-            if f.is_file() and not ({"__pycache__", ".omc", ".DS_Store"} & set(f.parts)):
+            if is_data(f):
                 z.write(f, Path("ecom-slide") / f.relative_to(src))
         # Claude 앱 스킬 zip 은 파일 200개까지 : 부품 *.js 는 이름순으로 이은 한 파일(엔진이 이름순으로 잇는 것과 같은 결과),
         # 라인 아이콘 원본 SVG 는 이미 parts/a_icons.js 에 들어 있어 라이선스 전문만. Tossface 는 원본 그대로(변형 금지 조건)
