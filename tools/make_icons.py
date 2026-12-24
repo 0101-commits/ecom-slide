@@ -19,5 +19,5 @@ js = ("/* 아이콘 재료 — tools/make_icons.py 가 만듦(손으로 고치�
       "(function () { var E = window.ECOM = window.ECOM || {};\n"
       f"E.ICONS = {json.dumps(icons, ensure_ascii=False)};\n"
       "E.TF_CREDIT = '이모지: 토스팀에서 제공한 토스페이스';\n})();\n")
-(ST / "parts" / "a_icons.js").write_text(js, encoding="utf-8", newline="\n")
+(ST / "parts" / "a_icons.js").write_bytes(js.encode("utf-8"))
 print("라인 아이콘", len(icons), "·", round(len(js) / 1024), "KB")

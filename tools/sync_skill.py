@@ -16,7 +16,7 @@ def lib_items():
     out = [ROOT / f for f in LIB_FILES if (ROOT / f).exists()]
     out += sorted((ROOT / "style").glob("SCHEMA4_*.md"))
     for d in LIB_DIRS:
-        out += sorted(p for p in (ROOT / d).rglob("*") if p.is_file() and not ({"__pycache__", ".omc"} & set(p.parts)))
+        out += sorted(p for p in (ROOT / d).rglob("*") if p.is_file() and not ({"__pycache__", ".omc", ".DS_Store"} & set(p.parts)))
     return out
 
 
@@ -25,7 +25,7 @@ ap.add_argument("study")
 ap.add_argument("--zip", default="")
 a = ap.parse_args()
 src = ROOT / "skill" / "ecom-slide"
-ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".omc")
+ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".omc", ".DS_Store")
 if a.study != "-":
     dst = Path(a.study) / ".claude" / "skills" / "ecom-slide"
     if dst.exists():
@@ -39,7 +39,7 @@ if a.study != "-":
 if a.zip:
     with zipfile.ZipFile(a.zip, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(src.rglob("*")):
-            if f.is_file() and not ({"__pycache__", ".omc"} & set(f.parts)):
+            if f.is_file() and not ({"__pycache__", ".omc", ".DS_Store"} & set(f.parts)):
                 z.write(f, Path("ecom-slide") / f.relative_to(src))
         # Claude 앱 스킬 zip 은 파일 200개까지 : 부품 *.js 는 이름순으로 이은 한 파일(엔진이 이름순으로 잇는 것과 같은 결과),
         # 라인 아이콘 원본 SVG 는 이미 parts/a_icons.js 에 들어 있어 라이선스 전문만. Tossface 는 원본 그대로(변형 금지 조건)

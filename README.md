@@ -19,6 +19,11 @@ ECOM 경제 스터디 발표를 **HTML 파일 하나**로 만드는 스킬의 �
 2. 「CW47 고용지표 발표 만들어 줘」 — 스킬이 이 저장소를 `.ecom-slide/` 로 받아 쓴다.
 3. 결과 : `sessions/<회차>/ECOM_<회차>.html` (→, Enter 다음, ← 이전, 숫자 + Enter 이동, O 모아 보기, P 발표자 창, F 전체 화면).
 
+## Mac 에서 쓸 때
+- 명령의 `python` 은 `python3` 로 바꿔 씁니다.
+- Chrome 또는 Edge 가 필요합니다. 발표에 쓰는 추가 꾸러미는 `setup` 이 알아서 깝니다.
+- `tools/shot3.js`, `tools/nav3.js` 를 쓸 때만 `~/economic-site` 폴더에서 `npm install` 과 `npx playwright install chromium` 을 실행합니다. 다른 곳에 깔았으면 환경 변수 `PLAYWRIGHT` 에 그곳의 `node_modules/playwright` 경로를 적습니다.
+
 ## 공개 원칙
 - 이 저장소엔 회차 자료, 완성 발표 파일, 멤버 이름, 고객명 원문, 열쇠를 올리지 않는다(작업 저장소에만).
 - push 마다 `public-check` 가 고객명 해시, 정해지지 않은 칸, 그림/PPTX 파일을 검사하고, 걸리면 실패한다.

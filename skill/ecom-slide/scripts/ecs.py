@@ -11,7 +11,7 @@
 #   check <회차> [--shots]      화면 재기 + 규칙 점검 → work/check.md
 # 결과는 늘 JSON 한 줄(마지막 줄). 오류면 {"error": "..."}.
 import tempfile
-import argparse, base64, html, json, os, re, shutil, subprocess, sys, zipfile
+import argparse, base64, html, json, os, re, shutil, subprocess, sys, unicodedata, zipfile
 from pathlib import Path
 
 LIB_URL = "https://github.com/0101-commits/ecom-slide"
@@ -47,6 +47,32 @@ def lib_dir():
     return root() / ".ecom-slide"
 
 
+# Mac(Homebrew 파이썬)은 pip 설치를 막음(PEP 668) → 전용 가상환경에 깔고 여기서 불러 씀. Windows 는 해당 없음
+VENV = Path(os.path.expanduser("~")) / ".ecom-slide-venv"   # Path.home() 은 홈 폴더를 모르면 오류로 멈춤
+
+
+def venv_site():
+    return VENV / "lib" / f"python{sys.version_info[0]}.{sys.version_info[1]}" / "site-packages"
+
+
+def use_venv():
+    if sys.platform != "win32" and venv_site().is_dir() and str(venv_site()) not in sys.path:
+        sys.path.append(str(venv_site()))
+
+
+def venv_install(pkg):
+    if not (venv_site() / "pip").is_dir() or not (VENV / "bin" / "python").exists():   # 처음, 파이썬 판이 바뀜, 만들다 끊김
+        r = subprocess.run([sys.executable, "-m", "venv", "--clear", str(VENV)], capture_output=True, text=True, timeout=300)
+        if r.returncode != 0:
+            return r
+    r = subprocess.run([str(VENV / "bin" / "python"), "-m", "pip", "install", "-q", pkg], capture_output=True, text=True, timeout=300)
+    use_venv()
+    return r
+
+
+use_venv()
+
+
 def sess(name):
     p = root() / "sessions" / name
     if not p.exists():
@@ -67,7 +93,10 @@ def browser():
              r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
              r"C:\Program Files\Google\Chrome\Application\chrome.exe",
              "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
-             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+             os.path.expanduser("~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+             "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+             "/Applications/Chromium.app/Contents/MacOS/Chromium"]
     for c in cands:
         if c and Path(c).exists():
             return c
@@ -107,6 +136,8 @@ def cmd_setup(a):
             r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", pkg], capture_output=True, text=True, timeout=300)
             if r.returncode != 0:
                 r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], capture_output=True, text=True, timeout=300)
+            if r.returncode != 0 and sys.platform != "win32" and "externally-managed" in (r.stderr or ""):
+                r = venv_install(pkg)
             deps[pkg] = r.returncode == 0
     cat = load(lib / "library" / "catalog.json", {"count": 0})
     ser = load(lib / "data" / "series.json", {"series": {}})
@@ -150,9 +181,19 @@ def text_of(f):
     return ""
 
 
+def mac_junk(f):
+    """Finder 가 만드는 파일(.DS_Store, ._이름). Windows 는 전과 같이 모두 읽음"""
+    return sys.platform != "win32" and (f.name == ".DS_Store" or f.name.startswith("._"))
+
+
+def stem_nfc(f):
+    """Finder 에서 지은 한글 이름은 풀어쓴 꼴(NFD)이라 덱에 적은 이름과 달라짐 → 합친 꼴로. Windows 는 전과 같이 그대로"""
+    return f.stem if sys.platform == "win32" else unicodedata.normalize("NFC", f.stem)
+
+
 def cmd_read(a):
     p = sess(a.name)
-    files = [f for f in sorted((p / "자료").rglob("*")) if f.is_file()]
+    files = [f for f in sorted((p / "자료").rglob("*")) if f.is_file() and not mac_junk(f)]
     out, rows = [], []
     for f in files:
         try:
@@ -329,7 +370,7 @@ def cmd_fixdots(a):
         d["mockups"] = [dict(m, slide=undot(m.get("slide"), "", cnt), title=undot(m.get("title"), "title", cnt)) for m in d["mockups"]]
     if a.write and cnt[0]:
         raw = f.read_text(encoding="utf-8")  # 원래 형식(들여쓰기 여부) 그대로
-        f.write_text(json.dumps(d, ensure_ascii=False, indent=1 if "\n " in raw[:4000] else None), encoding="utf-8", newline="\n")
+        f.write_bytes(json.dumps(d, ensure_ascii=False, indent=1 if "\n " in raw[:4000] else None).encode("utf-8"))   # 줄바꿈 LF 고정. write_text(newline=) 는 3.10 부터
     say({"file": str(f), "dots": cnt[0], "written": bool(a.write and cnt[0])})
 
 
@@ -1119,7 +1160,7 @@ def cmd_board(a):
     iss = []
     def add(i, item, sev, msg):
         iss.append({"slide": i, "item": item, "sev": sev, "msg": msg})
-    has_src = any(x.is_file() for x in (p / "자료").glob("*")) if (p / "자료").exists() else False
+    has_src = any(x.is_file() and not mac_junk(x) for x in (p / "자료").glob("*")) if (p / "자료").exists() else False
     ecs13.plan_checks(d, add, glossary_words(lib), has_src)
     add_meaning(iss, lib)
     import ecs_plan
@@ -1158,7 +1199,7 @@ def hist_put(name, deck):
     h = hist_load()
     m = deck.get("meta", {})
     h["sessions"][name] = {"date": m.get("date", ""), "title": m.get("title", ""), "slides": deck_sig(deck)}
-    hist_path().write_text(json.dumps(h, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    hist_path().write_bytes(json.dumps(h, ensure_ascii=False, indent=1).encode("utf-8"))
     return h
 
 
@@ -1196,7 +1237,7 @@ def put_candidates(name, files):
         for f in sorted(d.glob("*.js")):
             ks = sorted(set(re.findall(r"ECOM\.parts\.([a-z][a-z0-9]*)\s*=", f.read_text(encoding="utf-8"))))
             rows.append(f"| {d.name} | {f.name} | {' · '.join(ks)} |")
-    (box / "index.md").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    (box / "index.md").write_bytes(("\n".join(rows) + "\n").encode("utf-8"))
     return [f.name for f in files]
 
 
@@ -1317,9 +1358,9 @@ def engine(lib, v3=True, brand=True, extra=None):
         if not ld.is_dir():
             continue
         for f in sorted(ld.glob("*.svg")):
-            co[f.stem] = "data:image/svg+xml;base64," + base64.b64encode(f.read_bytes()).decode()
+            co[stem_nfc(f)] = "data:image/svg+xml;base64," + base64.b64encode(f.read_bytes()).decode()
         for f in sorted(ld.glob("*.png")):
-            co[f.stem] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
+            co[stem_nfc(f)] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
     if co:  # 회사 로고(비공개) — 없으면 엔진이 글자 칸으로
         logo["co"] = co
     return (st / "deck.css").read_text(encoding="utf-8"), js, logo
@@ -1421,10 +1462,20 @@ def run_browser(br, url, extra, timeout=180):
             "--virtual-time-budget=9000"] + extra + [url]
     if sys.platform.startswith("linux"):
         args.insert(1, "--no-sandbox")
-    # 프로필을 따로 써야 여러 창을 함께 띄워도 서로 기다리다 멈추지 않음
-    with tempfile.TemporaryDirectory(prefix="ecs_br_", ignore_cleanup_errors=True) as prof:
+
+    def go(prof):
         args.insert(1, f"--user-data-dir={prof}")
         return subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=timeout)
+
+    # 프로필을 따로 써야 여러 창을 함께 띄워도 서로 기다리다 멈추지 않음
+    if sys.version_info >= (3, 10):
+        with tempfile.TemporaryDirectory(prefix="ecs_br_", ignore_cleanup_errors=True) as prof:
+            return go(prof)
+    prof = tempfile.mkdtemp(prefix="ecs_br_")   # Mac 기본 파이썬 3.9 : ignore_cleanup_errors 가 없어 직접 지움
+    try:
+        return go(prof)
+    finally:
+        shutil.rmtree(prof, ignore_errors=True)
 
 
 # 점검 넓히기(5판) — deck.js deepCheck 결과 키 → 항목 이름 · 구분
