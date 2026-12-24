@@ -1,7 +1,7 @@
 // 엔진 3판 화면 점검 — node tools/shot3.js <발표.html> <캡처 폴더> [장 번호들 쉼표|all] [--mid]
 // ?check 결과(겹침 · 밖으로 · 각주 줄 · 헤드메시지 · 채움) + 장마다 끝 상태 캡처(+ --mid 면 쌓기 중간 캡처)
 // playwright 위치: 환경 변수 PLAYWRIGHT 또는 economic-site 의 node_modules
-const pw = require(process.env.PLAYWRIGHT || 'C:/Users/cgpar/economic-site/node_modules/playwright');
+const pw = require(process.env.PLAYWRIGHT || (process.platform === 'win32' ? 'C:/Users/cgpar/economic-site/node_modules/playwright' : require('os').homedir() + '/economic-site/node_modules/playwright'));
 const { pathToFileURL } = require('url'); const fs = require('fs'); const path = require('path');
 (async () => {
   const [file, dir, which = 'all'] = process.argv.slice(2); const mid = process.argv.includes('--mid');

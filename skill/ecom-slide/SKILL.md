@@ -10,7 +10,7 @@ description: ECOM 경제 스터디 발표를 HTML 파일 하나로 만든다(13�
 - 스토리보드 확인(4단계) 전에는 발표 파일을 만들지 않는다.
 
 ## 고정 값
-- `<스킬>` = 「Base directory for this skill」 경로. 명령: `python "<스킬>/scripts/ecs.py" <단계> ...`(Windows 에서 `python` 이 없으면 `py -3`). **작업 저장소(ecom-study) 안에서** 돌린다.
+- `<스킬>` = 「Base directory for this skill」 경로. 명령: `python "<스킬>/scripts/ecs.py" <단계> ...`(Windows 에서 `python` 이 없으면 `py -3`, Mac 에서는 이 문서의 `python` 을 모두 `python3` 로). **작업 저장소(ecom-study) 안에서** 돌린다.
 - 결과는 마지막 줄 JSON. `error` 면 그 문장을 그대로 전하고 멈춘다. `setup`, `fetch`, `build`, `check` 는 도구 timeout 600000.
 - 규칙(`setup` 이 받는 `.ecom-slide/`, 스킬 묶음에 `lib/` 가 있으면 그것)은 **만드는 단계 순서 6권**: `rules/1_story.md`(스토리라인) → `2_head.md`(헤드) → `3_design.md`(장 설계, 관계 → 도식 사전) → `4_body.md`(본문 글, 되물음, AI 말투) → `5_screen.md`(화면 문법) → `6_check.md`(점검 세 문, 검수 점검표). 단계마다 그 권만 펴 본다. 형식 `style/SCHEMA3.md`(+ `_charts`, `_diagrams`), 조립 블록 `style/SCHEMA6_blocks.md`, 용어 `terms/glossary.json`. 목업 533종(`rules/mockup_map.md`)은 사전 아래 참고.
 

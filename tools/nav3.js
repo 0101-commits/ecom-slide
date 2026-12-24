@@ -1,5 +1,5 @@
 // 엔진 3판 조작 시험 — node tools/nav3.js <발표.html> : 다음 · 바뀜 · 쌓기 중 누름 · 부록 고리 · 되돌아가기 · 숫자 이동 · 모아 보기 · 장 넘김 종류
-const pw = require(process.env.PLAYWRIGHT || 'C:/Users/cgpar/economic-site/node_modules/playwright');
+const pw = require(process.env.PLAYWRIGHT || (process.platform === 'win32' ? 'C:/Users/cgpar/economic-site/node_modules/playwright' : require('os').homedir() + '/economic-site/node_modules/playwright'));
 const { pathToFileURL } = require('url'); const path = require('path');
 (async () => {
   const file = process.argv[2]; const b = await pw.chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
