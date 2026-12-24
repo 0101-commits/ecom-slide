@@ -20,7 +20,7 @@
 |---|---|
 | `kind` | 화면 종류(아래 3절) |
 | `eyebrow` | 꼬리표 `{"group":"기준금리 차","topic":"최근 6년 한·미 기준금리 추이","basis":"월말, 단위: %"}` — **어깨끈(본문 위 가운데 제목 줄)은 없음**, 무엇을 · 기준 · 단위는 여기에 |
-| `head` | 헤드메시지 2줄 50~90자(띄어쓰기 뺀 글자). 사실(숫자) + 의미, 보고서체 「~함 · ~임 · ~됨」. 핵심 구는 `**굵게**`(짙은 초록) |
+| `head` | 헤드메시지 2줄 50~90자(띄어쓰기 뺀 글자). 사실(숫자) + 의미, 보고서체 「~함 · ~임 · ~됨」. 헤드는 한 색 한 굵기(2권 H15): `**` 를 쓰지 않으며, 써도 엔진이 굵게 그리지 않음 |
 | `foot` | `{"notes":["…","…"],"source":"한국은행 ECOS(722Y001), …","asof":"2026.11.10"}` → 「주: 1) … 2) …」 + 「출처: … (기준일 기준)」 2줄 안 |
 | `transition` | 장 넘김을 직접 정할 때만(`push` `wipe` `sheet` `carry` `fade` `num` `line` `open` `none`). 없으면 엔진이 고름 |
 | `chart` | 같은 자료를 이어 보는 장끼리 같은 이름 → M4 같은 차트 이어 넘기기 |
@@ -201,6 +201,16 @@
 | `xshop` 식당 장부 폭포 | 왼쪽 폭포(매상 → 빠지는 돈 → 남는 돈), 오른쪽 남는 돈을 펼친 폭포 | `L[{shop,firm,v,kind,s}]`, `R[{shop,firm,v,kind,s}]`, `zoomT`, `formula`, `sideA`, `sideB` | 막대 3 + 3 | V424 |
 | `xpedal` 양발운전 | 페달 둘과 이름표, 오른쪽 브레이크에서 발을 못 떼는 까닭 막대와 칩 | `acc{t,s,s2,d,d2}`, `brk{t,s,s2,d,d2}`, `both`, `why`, `unit`, `bars[{y,v,l,r}]`, `own`, `becauseLabel` | 막대 3 | V425 |
 | `xspice` 매운맛 단계 | 위 띠 제도 셋의 맵기, 가운데 단계 계단, 오른쪽 한 사람 예시 막대 | `taste[{n,t,lv}]`, `steps[{d,rate,cut,s}]`, `rateLabel`, `cutLabel`, `ex{t,s,unit,a{l,v},b{l,v}}` | 제도 3, 단계 3 | V426 |
+| `xmodel` 입체 모형 | 배경 없는 모형 그림에 이름표, 번호, 기준선, 읽는 칸 | `img`(`"model:이름"`, 목록 `library/models/models.json`), `box[x,y,w,h]`, `labels[{p,x,y,val,t,s,a,bare,via}]`, `nums[{p,n}]`, `list[{n,t,s}]`, `lines[{p,q,t}]`, `side[{val,t}]`, `rows[{c,t,v}]`, `sx`, `impl` | 읽는 칸 3, 번호 6 | V427~V433, V436, V437, V444 |
+| `xflow` 실물 관계도 | 대상마다 모형 하나, 이름 붙은 화살표로 이음, 막힌 곳은 갈색 점선과 X | `nodes[{img,x,y,w,h,t,s,ty}]`, `cards[{x,y,w,h,t,s,c}]`, `flows[{p,n,t,s,lx,ly,a,c,dash,cut}]`, `mid`, `impl` | 대상 3~4, 화살표 6 | V434, V435 |
+| `xlanes` 비율 흐름도 | 한 줄기가 한 시점에서 갈라짐, 굵기 = 비율 | `stem[]`, `at`, `end`, `lanes[{v,big,t,s,c,gap}]`(합 100), `foot3[{val,t}]` | 나뉜 흐름 2~4 | V446 |
+| `xpolar` 원형 달 차트 | 열두 달을 시계처럼, 두 해 견주기 | `a[12]`, `b[]`, `names[2]`, `max`, `rings[]`, `hi[]`, `side[{val,t}]` | 풀이 3 | V438 |
+| `xrings` 나이테 | 고리 = 한 해, 칸 = 한 달, 색 = 값 | `years[{y,v[12]}]`, `cuts[5]`, `unit`, `side` | 해 3~7 | V439 |
+| `xmonths` 월별 점 차트 | 달마다 칸, 하루 점 하나, 굵은 선 = 월평균 | `days[[날짜,값]]`, `lo`, `hi`, `ticks`, `picks[{d,val,dx,dy}]`, `side` | 짚은 날 3 | V440 |
+| `xridge` 월별 분포 | 달마다 분포 한 줄 | `months[{m,v[]}]`, `lo`, `hi`, `ticks`, `hi_m`, `side` | 달 6~12 | V441 |
+| `xdays` 일별 달력 | 달마다 한 줄, 하루 한 칸, 오름 초록 내림 갈색 | `days[[날짜,값]]`, `cut[2]`, `picks[{d,val,t,up}]`, `legend[4]` | 짚은 날 3 | V442 |
+| `xbars` 일별 위아래 막대 | 0 위 갈색, 아래 초록, 위쪽 기간 띠 | `days[[날짜,값]]`, `lo`, `hi`, `ticks`, `bands[{from,to,t,c}]`, `picks`, `side` | 띠 5 | V443 |
+| `xgrid` 연도별 월간 격자 | 가로 = 해, 세로 = 달, 20년 넘는 자료 | `from`, `v[]`, `cuts[6]`, `leg[7]`, `unit`, `marks[{y,m,val,t}]`, `side` | 짚은 칸 5 | V445 |
 
 ### 장 넘김 `transition`(장 칸) — panel · circle · blocks · tear
 그 장으로 넘어올 때 색 판 두 장 밀기 · 원이 덮었다 줄기 · 계단 블록 · 종이 찢긴 가장자리로 덮기(목업 V146~V149). 장(章)이 바뀌는 곳에만, 덱 하나에 3~4번까지. 움직임 줄이기 · `?still` 에서는 바로 넘어감.

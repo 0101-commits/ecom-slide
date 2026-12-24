@@ -10,7 +10,8 @@
 #   build <회차>                발표 파일 하나로 묶기 → sessions/<회차>/ECOM_<회차>.html
 #   check <회차> [--shots]      화면 재기 + 규칙 점검 → work/check.md
 # 결과는 늘 JSON 한 줄(마지막 줄). 오류면 {"error": "..."}.
-import argparse, base64, html, json, os, re, shutil, subprocess, sys, zipfile
+import tempfile
+import argparse, base64, html, json, os, re, shutil, subprocess, sys, unicodedata, zipfile
 from pathlib import Path
 
 LIB_URL = "https://github.com/0101-commits/ecom-slide"
@@ -46,6 +47,32 @@ def lib_dir():
     return root() / ".ecom-slide"
 
 
+# Mac(Homebrew 파이썬)은 pip 설치를 막음(PEP 668) → 전용 가상환경에 깔고 여기서 불러 씀. Windows 는 해당 없음
+VENV = Path(os.path.expanduser("~")) / ".ecom-slide-venv"   # Path.home() 은 홈 폴더를 모르면 오류로 멈춤
+
+
+def venv_site():
+    return VENV / "lib" / f"python{sys.version_info[0]}.{sys.version_info[1]}" / "site-packages"
+
+
+def use_venv():
+    if sys.platform != "win32" and venv_site().is_dir() and str(venv_site()) not in sys.path:
+        sys.path.append(str(venv_site()))
+
+
+def venv_install(pkg):
+    if not (venv_site() / "pip").is_dir() or not (VENV / "bin" / "python").exists():   # 처음, 파이썬 판이 바뀜, 만들다 끊김
+        r = subprocess.run([sys.executable, "-m", "venv", "--clear", str(VENV)], capture_output=True, text=True, timeout=300)
+        if r.returncode != 0:
+            return r
+    r = subprocess.run([str(VENV / "bin" / "python"), "-m", "pip", "install", "-q", pkg], capture_output=True, text=True, timeout=300)
+    use_venv()
+    return r
+
+
+use_venv()
+
+
 def sess(name):
     p = root() / "sessions" / name
     if not p.exists():
@@ -66,7 +93,10 @@ def browser():
              r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
              r"C:\Program Files\Google\Chrome\Application\chrome.exe",
              "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
-             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+             os.path.expanduser("~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+             "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+             "/Applications/Chromium.app/Contents/MacOS/Chromium"]
     for c in cands:
         if c and Path(c).exists():
             return c
@@ -106,6 +136,8 @@ def cmd_setup(a):
             r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", pkg], capture_output=True, text=True, timeout=300)
             if r.returncode != 0:
                 r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], capture_output=True, text=True, timeout=300)
+            if r.returncode != 0 and sys.platform != "win32" and "externally-managed" in (r.stderr or ""):
+                r = venv_install(pkg)
             deps[pkg] = r.returncode == 0
     cat = load(lib / "library" / "catalog.json", {"count": 0})
     ser = load(lib / "data" / "series.json", {"series": {}})
@@ -149,9 +181,19 @@ def text_of(f):
     return ""
 
 
+def mac_junk(f):
+    """Finder 가 만드는 파일(.DS_Store, ._이름). Windows 는 전과 같이 모두 읽음"""
+    return sys.platform != "win32" and (f.name == ".DS_Store" or f.name.startswith("._"))
+
+
+def stem_nfc(f):
+    """Finder 에서 지은 한글 이름은 풀어쓴 꼴(NFD)이라 덱에 적은 이름과 달라짐 → 합친 꼴로. Windows 는 전과 같이 그대로"""
+    return f.stem if sys.platform == "win32" else unicodedata.normalize("NFC", f.stem)
+
+
 def cmd_read(a):
     p = sess(a.name)
-    files = [f for f in sorted((p / "자료").rglob("*")) if f.is_file()]
+    files = [f for f in sorted((p / "자료").rglob("*")) if f.is_file() and not mac_junk(f)]
     out, rows = [], []
     for f in files:
         try:
@@ -328,7 +370,7 @@ def cmd_fixdots(a):
         d["mockups"] = [dict(m, slide=undot(m.get("slide"), "", cnt), title=undot(m.get("title"), "title", cnt)) for m in d["mockups"]]
     if a.write and cnt[0]:
         raw = f.read_text(encoding="utf-8")  # 원래 형식(들여쓰기 여부) 그대로
-        f.write_text(json.dumps(d, ensure_ascii=False, indent=1 if "\n " in raw[:4000] else None), encoding="utf-8", newline="\n")
+        f.write_bytes(json.dumps(d, ensure_ascii=False, indent=1 if "\n " in raw[:4000] else None).encode("utf-8"))   # 줄바꿈 LF 고정. write_text(newline=) 는 3.10 부터
     say({"file": str(f), "dots": cnt[0], "written": bool(a.write and cnt[0])})
 
 
@@ -780,7 +822,7 @@ def structure6(s, k, txt, add, i):
 
 
 OLD_FIELDS = {"concl": "결론 띠(헤드메시지로 옮김)", "aside": "오른쪽 요점 칸(본문 안으로)", "heading": "어깨끈(꼬리표로)", "read": "읽기 겹(화면으로)", "title": "짧은 제목(head 2줄로)", "theme": "강조색(초록 고정)"}
-BARE_NUM = re.compile(r"(?<![\d.])(\d+\.\d{2})(?![\d.%~]|\s*~|%p|bp|원|배|달러|억|조|만|명|건|개월|년|월|일|장|회|분기|p|포인트|백만|천|십억|엔|위안|유로|\s*(%|원|배|달러|억|조|명|bp|개월|엔))")
+BARE_NUM = re.compile(r"(?<![\d.])(\d+\.\d{2})(?![\d.%~]|\s*~|%p|bp|비트|원|배|달러|억|조|만|명|건|개월|년|월|일|장|회|분기|p|포인트|백만|천|십억|엔|위안|유로|\s*(%|원|배|달러|억|조|명|bp|개월|엔))")
 DATE = re.compile(r"\d{4}\.\d{2}")
 MEET2 = re.compile(r"(오늘|발표|회의|결정|기준)\s*\d{1,2}\.\d{1,2}")
 MEET = re.compile(r"\d{1,2}\.\d{1,2}(?=\s*(금통위|FOMC|회의|결정|발표|일|선거))")
@@ -871,6 +913,16 @@ LIMITS13 = {
     "xshop": [("L", 3, 3, "왼쪽 폭포 막대"), ("R", 3, 3, "오른쪽 폭포 막대")],
     "xpedal": [("bars", 2, 3, "막대")],
     "xspice": [("taste", 3, 3, "제도"), ("steps", 3, 3, "단계")],
+    "xmodel": [("labels", 0, 11, "이름표"), ("nums", 0, 6, "번호"), ("list", 0, 6, "번호 풀이"), ("side", 0, 3, "읽는 칸"), ("rows", 0, 7, "값 줄")],
+    "xflow": [("nodes", 3, 4, "대상"), ("cards", 0, 2, "글 상자"), ("flows", 2, 6, "화살표")],
+    "xlanes": [("lanes", 2, 4, "나뉜 흐름"), ("foot3", 0, 3, "아래 풀이")],
+    "xpolar": [("a", 12, 12, "지난해 달"), ("b", 1, 12, "올해 달"), ("side", 0, 3, "풀이")],
+    "xrings": [("years", 3, 7, "해"), ("side", 0, 3, "풀이")],
+    "xdays": [("picks", 0, 3, "짚은 날"), ("legend", 4, 4, "범례")],
+    "xmonths": [("picks", 0, 3, "짚은 날"), ("side", 0, 3, "풀이")],
+    "xridge": [("months", 6, 12, "달"), ("side", 0, 3, "풀이")],
+    "xgrid": [("marks", 0, 5, "짚은 칸"), ("leg", 7, 7, "범례"), ("side", 0, 3, "풀이")],
+    "xbars": [("picks", 0, 3, "짚은 날"), ("bands", 0, 5, "기간 띠"), ("side", 0, 3, "풀이")],
 }
 # 13판 비유 그림의 이름표 칸 — 「비유 = 표준 용어」 꼴이어야 함(1권 S13). 꼴이 아니면 「확인할 것」
 META_TAGS13 = {"xtub": ["tank.t", "level.t", "drain.t"], "xbook": ["debt.t", "bank.t", "move.t"], "xpedal": ["acc.t", "brk.t"], "xloan": ["home.right"]}
@@ -1018,13 +1070,36 @@ def cmd_lint(a):
     if deck.get("schema") == 3:
         iss += lint_var(deck, lib_dir(), a.name, derived_kinds(p))
         iss += lint13(deck, lib_dir())
+        import ecs13, ecs_plan
+        def add(i, item, sev, msg):
+            iss.append({"slide": i, "item": item, "sev": sev, "msg": msg})
+        ecs_plan.fact_checks(deck, {**(load(p / "facts.json", {}) or {}), **(deck.get("facts") or {})}, add, ecs13.head_of, ecs13.body_text)
+        ecs_plan.pic_checks(deck, lib_dir(), add)
+        clash = ecs_plan.dict_clash(load(lib_dir() / "terms" / "glossary.json", {}) or {})
+        if clash:
+            add(0, "두 용어 사전 다름", "확인할 것", "문서규칙 사전의 이름으로 맞추기: " + ", ".join(clash[:6]))
     say({"ok": True, "fix": sum(1 for x in iss if x["sev"] == "고칠 것"), "confirm": sum(1 for x in iss if x["sev"] != "고칠 것"), "issues": iss})
 
 
 # ───────── 13판 점검(ecs13.py) : 헤드 점검, 설계 문, 계획 문(board) ─────────
 def glossary_words(lib):
     g = load(lib / "terms" / "glossary.json", {}) or {}
-    return g.get("words", g) if isinstance(g, dict) else {}
+    need = set(g.get("explain", [])) if isinstance(g, dict) else set()
+    return {k: v for k, v in g.get("words", g).items() if k not in need} if isinstance(g, dict) else {}
+
+
+def add_meaning(iss, lib):
+    """용어 지적에 사전 풀이를 붙임 : 13판 화면에는 사전 풀이가 뜨지 않으므로 장에 옮겨 적게 함"""
+    g = load(lib / "terms" / "glossary.json", {}) or {}
+    mean = {}
+    for k in g.get("explain", []):
+        m = re.search(r"\(([^)]+)\)$", k)
+        for n in {k, m.group(1) if m else k}:
+            mean[n] = g["words"][k]
+    for x in iss:
+        t = re.search(r"「([^」]+)」", x["msg"]) if x["item"] in ("되물음 이게 뭐야", "개념 장 없는 큰 용어") else None
+        if t and t.group(1) in mean:
+            x["msg"] += f". 사전 풀이: {mean[t.group(1)]}"
 
 
 def lint13(deck, lib):
@@ -1037,9 +1112,38 @@ def lint13(deck, lib):
         ecs13.head_checks(deck, add, gl)
         ecs13.design_checks(deck, lib, add, gl)
         ecs13.text_rules(deck, add)
+        ecs13.term_rules(deck, add, (load(lib / "terms" / "glossary.json", {}) or {}).get("same", []))
     except Exception as e:  # 점검 코드 오류도 숨기지 않음
         add(0, "13판 점검 오류", "고칠 것", f"{type(e).__name__}: {e}")
+    add_meaning(iss, lib)
     return iss
+
+
+def cmd_source(a):
+    """소재 찾기 : 메르 블로그 새 글 → work/source.json, 후보표 work/source.html. 물음(ask), 등급(st), 그림(pics)은 사람이나 Claude 가 json 에 채우고 다시 부름"""
+    import ecs_plan
+    p = sess(a.name)
+    rows = ecs_plan.source(p, root(), a.days, tuple(x for x in a.ids.split(",") if x), tuple(x for x in a.cat.split(",") if x) or ecs_plan.CATS)
+    good = [r for r in rows if not r.get("error")]
+    say({"ok": True, "n": len(good), "error": [r["title"] for r in rows if r.get("error")], "no_ask": sum(1 for r in good if not r["ask"]), "file": str(p / "work" / "source.html"),
+         "rows": [{k: r[k] for k in ("id", "date", "title", "nums", "data", "seen")} for r in good]})
+
+
+def cmd_terms(a):
+    """용어 검수 : 제미나이에 네 조각으로 동시에 → work/terms.json. 줄마다 do(채택, 받지 않음)를 적고 --apply"""
+    import ecs13, ecs_plan
+    p = sess(a.name)
+    deck = load(p / "deck.json")
+    if not deck:
+        say({"error": "deck.json 이 없어요"}, 1)
+    if not a.apply:
+        r = ecs_plan.terms(p, deck, ecs13.vis_texts, answer=a.answer)
+        say(r, 1 if r.get("error") else 0)
+    r = ecs_plan.terms_apply(p, deck)
+    if r.get("error"):
+        say(r, 1)
+    (p / "deck.json").write_text(json.dumps(deck, ensure_ascii=False, indent=1), encoding="utf-8")
+    say(r)
 
 
 def cmd_board(a):
@@ -1056,10 +1160,17 @@ def cmd_board(a):
     iss = []
     def add(i, item, sev, msg):
         iss.append({"slide": i, "item": item, "sev": sev, "msg": msg})
-    has_src = any(x.is_file() for x in (p / "자료").glob("*")) if (p / "자료").exists() else False
+    has_src = any(x.is_file() and not mac_junk(x) for x in (p / "자료").glob("*")) if (p / "자료").exists() else False
     ecs13.plan_checks(d, add, glossary_words(lib), has_src)
+    add_meaning(iss, lib)
+    import ecs_plan
+    mocks = {m["id"]: m for m in load(lib / "library" / "mockups" / "mockups.json", {"mockups": []})["mockups"]}
+    if src == "outline.json":
+        ecs_plan.pic_plan(d, mocks, add, ecs13.is_body)
+    ids = list(dict.fromkeys(x.get("mock") for s in d.get("slides", []) for x in s.get("pics") or [] if isinstance(x, dict) and x.get("mock") in mocks))
+    pic = ecs_plan.thumbs(ids, mocks, lib, p / "work" / "pics", page_html, run_browser, browser()) if ids else {}
     out = p / "work" / "board.html"
-    out.write_text(ecs13.board_html(d, iss, (d.get("meta") or {}).get("title", a.name)), encoding="utf-8")
+    out.write_text(ecs13.board_html(d, iss, (d.get("meta") or {}).get("title", a.name), pic), encoding="utf-8")
     say({"ok": True, "from": src, "file": str(out), "fix": sum(1 for x in iss if x["sev"] == "고칠 것"),
          "confirm": sum(1 for x in iss if x["sev"] != "고칠 것"), "issues": iss})
 
@@ -1088,7 +1199,7 @@ def hist_put(name, deck):
     h = hist_load()
     m = deck.get("meta", {})
     h["sessions"][name] = {"date": m.get("date", ""), "title": m.get("title", ""), "slides": deck_sig(deck)}
-    hist_path().write_text(json.dumps(h, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    hist_path().write_bytes(json.dumps(h, ensure_ascii=False, indent=1).encode("utf-8"))
     return h
 
 
@@ -1126,7 +1237,7 @@ def put_candidates(name, files):
         for f in sorted(d.glob("*.js")):
             ks = sorted(set(re.findall(r"ECOM\.parts\.([a-z][a-z0-9]*)\s*=", f.read_text(encoding="utf-8"))))
             rows.append(f"| {d.name} | {f.name} | {' · '.join(ks)} |")
-    (box / "index.md").write_text("\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    (box / "index.md").write_bytes(("\n".join(rows) + "\n").encode("utf-8"))
     return [f.name for f in files]
 
 
@@ -1247,9 +1358,9 @@ def engine(lib, v3=True, brand=True, extra=None):
         if not ld.is_dir():
             continue
         for f in sorted(ld.glob("*.svg")):
-            co[f.stem] = "data:image/svg+xml;base64," + base64.b64encode(f.read_bytes()).decode()
+            co[stem_nfc(f)] = "data:image/svg+xml;base64," + base64.b64encode(f.read_bytes()).decode()
         for f in sorted(ld.glob("*.png")):
-            co[f.stem] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
+            co[stem_nfc(f)] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
     if co:  # 회사 로고(비공개) — 없으면 엔진이 글자 칸으로
         logo["co"] = co
     return (st / "deck.css").read_text(encoding="utf-8"), js, logo
@@ -1275,8 +1386,23 @@ def kick_art(d):
     return out or None
 
 
-def page_html(deck, lib, nofont=False, extra_head="", title=None, brand=True, extra_parts=None):
+def fill_models(o, lib, link=None):
+    """"model:이름" → library/models/<이름>.webp. 발표 파일은 그림을 안에 넣고, 공개 갤러리는 link 폴더의 파일로 이음."""
+    if isinstance(o, dict):
+        return {k: fill_models(v, lib, link) for k, v in o.items()}
+    if isinstance(o, list):
+        return [fill_models(v, lib, link) for v in o]
+    if isinstance(o, str) and re.fullmatch(r"model:[a-z0-9_]+", o):
+        f = Path(lib) / "library" / "models" / (o[6:] + ".webp")
+        if not f.exists():
+            say({"error": f"입체 모형 {o[6:]} 이 없어요. library/models/models.json 에서 고르세요"}, 1)
+        return f"{link}/{f.name}" if link else "data:image/webp;base64," + base64.b64encode(f.read_bytes()).decode()
+    return o
+
+
+def page_html(deck, lib, nofont=False, extra_head="", title=None, brand=True, extra_parts=None, model_link=None):
     v3 = deck.get("schema") == 3
+    deck = fill_models(deck, lib, model_link)
     css, js, logo = engine(lib, v3, brand, extra_parts)
     if v3:  # 지도 장이 있으면 그 범위 나라 윤곽 + d3-geo(내장, 오프라인)를 넣음
         import copy
@@ -1289,7 +1415,7 @@ def page_html(deck, lib, nofont=False, extra_head="", title=None, brand=True, ex
     payload = json.dumps(deck, ensure_ascii=False).replace("</", "<\\/")
     face = "" if nofont else font_face(payload + (js if v3 else ""), lib)
     m = deck.get("meta", {})
-    title = html.escape(title or f"ECOM {m.get('session', '')} · {m.get('title', '')}")
+    title = html.escape(title or ' '.join(x for x in ('ECOM', str(m.get('session', '')), str(m.get('title', ''))) if x))
     head_js = f"window.ECOM_LOGO={json.dumps(logo)};\n" if logo else ""
     return (f'<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>{title}</title>\n'
@@ -1336,7 +1462,20 @@ def run_browser(br, url, extra, timeout=180):
             "--virtual-time-budget=9000"] + extra + [url]
     if sys.platform.startswith("linux"):
         args.insert(1, "--no-sandbox")
-    return subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=timeout)
+
+    def go(prof):
+        args.insert(1, f"--user-data-dir={prof}")
+        return subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=timeout)
+
+    # 프로필을 따로 써야 여러 창을 함께 띄워도 서로 기다리다 멈추지 않음
+    if sys.version_info >= (3, 10):
+        with tempfile.TemporaryDirectory(prefix="ecs_br_", ignore_cleanup_errors=True) as prof:
+            return go(prof)
+    prof = tempfile.mkdtemp(prefix="ecs_br_")   # Mac 기본 파이썬 3.9 : ignore_cleanup_errors 가 없어 직접 지움
+    try:
+        return go(prof)
+    finally:
+        shutil.rmtree(prof, ignore_errors=True)
 
 
 # 점검 넓히기(5판) — deck.js deepCheck 결과 키 → 항목 이름 · 구분
@@ -1375,6 +1514,18 @@ def screen_issues3(screen):
             if s.get(key):
                 iss.append({"slide": i, "item": nm, "sev": sev, "msg": f"{len(s[key])}곳 : {' / '.join(map(str, s[key]))[:160]}"})
     return iss
+
+
+def doc_rules_check(html_path):
+    """공통 문서 규칙 check.py(~/PC-mem/문서규칙/)가 있을 때만 발표 파일을 점검한다. 없으면 None(조용히 건너뜀)."""
+    cp = Path.home() / "PC-mem" / "문서규칙" / "check.py"
+    if not cp.exists():
+        return None
+    try:
+        r = subprocess.run([sys.executable, "-X", "utf8", str(cp), str(html_path), "--kind", "ECOM"], capture_output=True, text=True, encoding="utf-8", timeout=120)
+        return (r.stdout or "").strip() or None
+    except Exception:
+        return None
 
 
 def cmd_check(a):
@@ -1417,8 +1568,9 @@ def cmd_check(a):
             sd = p / "work" / "shots"
             sd.mkdir(parents=True, exist_ok=True)
             want = [int(x) for x in a.shots.split(",")] if a.shots != "all" else range(1, len(deck["slides"]) + 1)
-            for n in want:
-                run_browser(br, out.resolve().as_uri() + f"?still#{n}", ["--window-size=1280,720", f"--screenshot={sd / ('%02d.png' % n)}"], 60)
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(4) as ex:  # 넷씩 함께 찍음
+                list(ex.map(lambda n: run_browser(br, out.resolve().as_uri() + f"?still#{n}", ["--window-size=1280,720", f"--screenshot={sd / ('%02d.png' % n)}"], 60), want))
     seen = set()
     iss = [x for x in iss if not ((x["slide"], x["item"], x["msg"]) in seen or seen.add((x["slide"], x["item"], x["msg"])))]
     iss.sort(key=lambda x: (x["sev"] != "고칠 것", x["slide"]))
@@ -1426,6 +1578,9 @@ def cmd_check(a):
              f"- 고칠 것 {sum(1 for x in iss if x['sev'] == '고칠 것')} · 확인할 것 {sum(1 for x in iss if x['sev'] != '고칠 것')}", "",
              "| 장 | 항목 | 구분 | 내용 |", "|---|---|---|---|"]
     lines += [f"| {x['slide'] or '전체'} | {x['item']} | {x['sev']} | {x['msg']} |" for x in iss]
+    doc = doc_rules_check(out)
+    if doc:
+        lines += ["", "## 공통 문서 규칙 점검(check.py)", "", "```", doc, "```"]
     (p / "work" / "check.md").write_text("\n".join(lines), encoding="utf-8")
     say({"ok": True, "screen_checked": bool(screen), "fix": sum(1 for x in iss if x["sev"] == "고칠 것"),
          "confirm": sum(1 for x in iss if x["sev"] != "고칠 것"), "report": str(p / "work" / "check.md"),
@@ -1452,6 +1607,8 @@ def main():
         x.add_argument("--" + k, type=int)
     x.add_argument("--n", type=int, default=12)
     x = sp.add_parser("table"); x.add_argument("name")
+    x = sp.add_parser("source"); x.add_argument("name"); x.add_argument("--days", type=int, default=14); x.add_argument("--ids", default="", help="글 번호를 쉼표로"); x.add_argument("--cat", default="", help="블로그 갈피에 든 말. 경제가 아닌 글은 건강,주절")
+    x = sp.add_parser("terms"); x.add_argument("name"); x.add_argument("--answer", help="웹에서 받은 답 파일"); x.add_argument("--apply", action="store_true")
     x = sp.add_parser("lint"); x.add_argument("name")
     x = sp.add_parser("board"); x.add_argument("name")
     sp.add_parser("history")

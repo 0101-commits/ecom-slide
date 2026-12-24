@@ -7,16 +7,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LIB_FILES = ["style/deck.css", "style/deck.js", "style/SCHEMA3.md", "style/SCHEMA3_charts.md", "style/SCHEMA3_diagrams.md",
              "style/v2/deck.css", "style/v2/deck.js", "style/v2/SCHEMA.md", "style/v2/SCHEMA2.md",
-             "rules/1_story.md", "rules/2_head.md", "rules/3_design.md", "rules/4_body.md", "rules/5_screen.md", "rules/6_check.md", "rules/changelog.md", "rules/map13.md", "rules/tone.json", "rules/mockup_map.md", "style/SCHEMA4.md", "style/SCHEMA6_blocks.md", "terms/glossary.json",
+             "rules/1_story.md", "rules/2_head.md", "rules/3_design.md", "rules/4_body.md", "rules/5_screen.md", "rules/6_check.md", "rules/changelog.md", "rules/지적기록.md", "rules/map13.md", "rules/tone.json", "rules/mockup_map.md", "style/SCHEMA4.md", "style/SCHEMA6_blocks.md", "terms/glossary.json",
              "library/dict13/samples.json", "library/dict13/README.md", "library/mockups/mockups.json", "library/mockups/xtypes.json", "library/packs/packs.json", "library/mockups/index.md", "library/catalog.json", "data/series_ids.json"]
-LIB_DIRS = ["style/parts", "style/brand", "style/fonts", "style/geo", "style/vendor", "style/icons", "style/tossface"]
+LIB_DIRS = ["library/models", "style/parts", "style/brand", "style/fonts", "style/geo", "style/vendor", "style/icons", "style/tossface"]
 
 
 def lib_items():
     out = [ROOT / f for f in LIB_FILES if (ROOT / f).exists()]
     out += sorted((ROOT / "style").glob("SCHEMA4_*.md"))
     for d in LIB_DIRS:
-        out += sorted(p for p in (ROOT / d).rglob("*") if p.is_file() and not ({"__pycache__", ".omc"} & set(p.parts)))
+        out += sorted(p for p in (ROOT / d).rglob("*") if p.is_file() and not ({"__pycache__", ".omc", ".DS_Store"} & set(p.parts)))
     return out
 
 
@@ -25,7 +25,7 @@ ap.add_argument("study")
 ap.add_argument("--zip", default="")
 a = ap.parse_args()
 src = ROOT / "skill" / "ecom-slide"
-ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".omc")
+ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".omc", ".DS_Store")
 # 공개 저장소에 두지 않는 자리(.gitignore) — 새로 받은 원본에는 없다. 원본에 없으면 사본 쪽(lib/<자리>)을 지우지 않고 남김
 KEEP = ["style/brand"]   # ECOM 로고 · Kick-off 그림
 
@@ -68,7 +68,7 @@ if a.zip and not has_files(ROOT / "style" / "brand"):
 if a.zip:
     with zipfile.ZipFile(a.zip, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(src.rglob("*")):
-            if f.is_file() and not ({"__pycache__", ".omc"} & set(f.parts)):
+            if f.is_file() and not ({"__pycache__", ".omc", ".DS_Store"} & set(f.parts)):
                 z.write(f, Path("ecom-slide") / f.relative_to(src))
         # Claude 앱 스킬 zip 은 파일 200개까지 : 부품 *.js 는 이름순으로 이은 한 파일(엔진이 이름순으로 잇는 것과 같은 결과),
         # 라인 아이콘 원본 SVG 는 이미 parts/a_icons.js 에 들어 있어 라이선스 전문만. Tossface 는 원본 그대로(변형 금지 조건)

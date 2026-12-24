@@ -1,7 +1,8 @@
 # 공개 검사 — 저장소에 고객 흔적이 들어오지 않았는지. push · PR 마다 GitHub 작업이 돌리고, 걸리면 실패.
 #  · 파일 이름(경로 조각마다)과 글 파일 내용을 고객명 열쇠 해시와 대조. JSON 은 모든 글 값(열쇠 이름 포함)을 하나씩, 그 밖의 글 파일은 줄마다 끝까지
 #  · 골격 · 목록에 정해진 칸 말고 다른 칸이 있으면 실패
-#  · 그림 · PPTX · 엑셀 같은 파일이 들어오면 실패(글꼴 빼고). 글 파일(html · svg · css · js · json · md …) 안에 넣은 그림(base64)과
+#  · 그림 · PPTX · 엑셀 같은 파일이 들어오면 실패(글꼴, 그리고 우리가 구운 입체 모형 = library/models/models.json 의 sha256 과 똑같은 파일 빼고 —
+#    지난 커밋 · 넣은 파일은 같은 판의 models.json 으로 잼). 글 파일(html · svg · css · js · json · md …) 안에 넣은 그림(base64)과
 #    로고 · Kick-off 그림 묶음(ECOM_LOGO)도 실패
 #  · --range A..B : 그 사이 커밋마다 메시지, 더한 줄, 더한 파일(이름 · 종류)까지 — 중간 커밋에만 있다 지운 것도 공개 이력에 남기 때문.
 #    GitHub 작업은 이번에 올라온 범위를 넘긴다(맨 끝 트리 검사도 함께)
@@ -34,6 +35,9 @@ LOGO = re.compile(r"ECOM_LOGO\s*=\s*\{\s*[\"']?(?:green|white|art|co)\b")
 # 사람이 보고 넣은 견본 그림 — (경로, 그림 base64 의 sha256 앞 16자) → 까닭. 그림이 바뀌거나 다른 파일로 옮기면 다시 걸림
 ALLOW_IMG = {("style/demo6_broadcast.json", "400dad974e5d051c"): "엔진 등각 장면(iso)을 찍은 견본 그림 — 6판 방송 구성 견본 5장 photo 블록"}
 ZERO = re.compile(r"^0*$")
+# 우리가 구운 입체 모형 그림(tools/model3d) — 이름과 sha256 이 같은 판의 목록에 있어야 허용
+MODEL = re.compile(r"library/models/([a-z0-9_]+)\.webp")
+MODELS_JSON = "library/models/models.json"
 
 
 class Report:
@@ -64,6 +68,24 @@ def is_text(rel):
     return p.suffix.lower() in TEXT or p.name in TEXT_NAMES
 
 
+def load_models(data):
+    """library/models/models.json 내용(bytes) → {이름: {sha256 …}}. 없거나 못 읽으면 빈 목록(= 모형 그림도 걸림)"""
+    try:
+        o = json.loads(data.decode("utf-8")) if data else {}
+    except ValueError:
+        return {}
+    return o if isinstance(o, dict) else {}
+
+
+def own_model(rel, data, models):
+    """tools/model3d 로 구운 모형 그림만 허용 : 목록(models = 같은 판의 models.json)에 이름과 sha256 이 있어야 함"""
+    m = MODEL.fullmatch(rel)
+    if not m:
+        return False
+    o = models.get(m[1]) if isinstance(models, dict) else None
+    return isinstance(o, dict) and o.get("sha256") == hashlib.sha256(data).hexdigest()
+
+
 def json_strings(o, path=""):
     """(칸 경로, 글) — 걸렸을 때 어느 칸인지만 알려 주려고 경로를 같이 넘김(글 자체는 찍지 않음)"""
     if isinstance(o, str):
@@ -86,14 +108,14 @@ def embeds(rep, rel, txt, where):
         rep.fail(f"로고 · Kick-off 그림 묶음(ECOM_LOGO)이 공개 파일에 들어감 : {where} (page_html(..., brand=False) 로 다시 만들기)")
 
 
-def scan_file(rep, rel, data, where=None):
-    """파일 하나(이름 · 종류 · 내용). where = 걸렸을 때 앞에 붙일 말(커밋 전 검사는 「넣은 파일」)"""
+def scan_file(rep, rel, data, where=None, models=None):
+    """파일 하나(이름 · 종류 · 내용). where = 걸렸을 때 앞에 붙일 말(커밋 전 검사는 「넣은 파일」), models = 같은 판의 모형 목록"""
     if skipped(rel):
         return
     at = f"{where} {rel}" if where else rel
     rep.name(rel, f"파일 이름 {at}")
     if not is_text(rel):
-        if not ALLOW_BIN.match(rel):
+        if not ALLOW_BIN.match(rel) and not own_model(rel, data, models):
             rep.fail(f"올리면 안 되는 파일 : {at}")
         return
     txt = data.decode("utf-8", errors="ignore")
@@ -140,10 +162,12 @@ def zsplit(b):
 def scan_tree(rep, root):
     rc, out = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")  # 올라갈 파일만(.gitignore 로 빠진 로고 · 미리 보기는 제외)
     rels = zsplit(out) if rc == 0 else [p.relative_to(root).as_posix() for p in root.rglob("*")]
+    mj = root / MODELS_JSON
+    models = load_models(mj.read_bytes() if mj.is_file() else None)
     for rel in sorted(rels):
         f = root / rel
         if f.is_file():
-            scan_file(rep, rel, f.read_bytes())
+            scan_file(rep, rel, f.read_bytes(), models=models)
 
 
 def scan_staged(rep, root):
@@ -152,12 +176,14 @@ def scan_staged(rep, root):
         rep.fail("넣은 파일 목록을 못 읽음(git diff --cached)")
         return 0
     rels = zsplit(out)
+    rc, mj = git(root, "cat-file", "blob", ":" + MODELS_JSON)  # 모형 그림은 같이 넣은 판의 목록과 대조
+    models = load_models(mj if rc == 0 else None)
     for rel in rels:
         rc, data = git(root, "cat-file", "blob", ":" + rel)
         if rc != 0:
             rep.fail(f"넣은 파일을 못 읽음 : {rel}")
             continue
-        scan_file(rep, rel, data, "넣은 파일")
+        scan_file(rep, rel, data, "넣은 파일", models)
     return len(rels)
 
 
@@ -196,12 +222,21 @@ def scan_commit(rep, root, c):
     for n, line in enumerate(msg.decode("utf-8", errors="ignore").splitlines(), 1):
         rep.text(line, f"커밋 {sc} 메시지 줄 {n}")
     _, out = git(root, "diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--diff-filter=ACMR", c)
+    models = None
     for rel in zsplit(out):
         if skipped(rel):
             continue
         rep.name(rel, f"커밋 {sc} 파일 이름 {rel}")
         if not is_text(rel) and not ALLOW_BIN.match(rel):
-            rep.fail(f"올리면 안 되는 파일(커밋 {sc}) : {rel}")
+            ok = False
+            if MODEL.fullmatch(rel):  # 구운 입체 모형은 그 커밋의 그림 · 목록끼리 대조(지금 목록과 대면 나중에 다시 구운 모형이 옛 커밋에서 걸림)
+                if models is None:
+                    rc, mj = git(root, "cat-file", "blob", f"{c}:{MODELS_JSON}")
+                    models = load_models(mj if rc == 0 else None)
+                rc, data = git(root, "cat-file", "blob", f"{c}:{rel}")
+                ok = rc == 0 and own_model(rel, data, models)
+            if not ok:
+                rep.fail(f"올리면 안 되는 파일(커밋 {sc}) : {rel}")
     # 더한 줄(합치기 커밋은 앞 커밋들이 범위에 들어 있어 메시지만 봄)
     _, patch = git(root, "diff-tree", "-r", "--root", "--no-commit-id", "-p", "--unified=0", "--no-color", "--no-ext-diff",
                    "--diff-filter=ACMR", "--src-prefix=a/", "--dst-prefix=b/", c)

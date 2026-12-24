@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 def deck(code, title, meta, slides):
     m = {"session": code, "title": title, "date": "2026.11.26", "cover": "E", "combo": "A"}
     m.update(meta)
-    (HERE / f"{code}.json").write_text(json.dumps({"schema": 3, "meta": m, "facts": {}, "slides": slides}, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    (HERE / f"{code}.json").write_bytes(json.dumps({"schema": 3, "meta": m, "facts": {}, "slides": slides}, ensure_ascii=False, indent=1).encode("utf-8"))
 
 
 def ecom(group, topic, basis, head, blocks, layout="full", source="", notes=None, **kw):

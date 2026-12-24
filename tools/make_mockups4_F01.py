@@ -85,7 +85,7 @@ OUT = []
 def add(id_, kind, fam, variant, title, slide, facts, group, topic, basis, head, notes, source, asof_, real=True):
     assert 50 <= hl(head) <= 90, (id_, hl(head), head)
     if not real:
-        basis = basis + " · 예시 값"
+        basis = basis + " / 예시 값"
         notes = notes + ["숫자는 모양을 보이기 위한 예시 값"]
     slide = dict(kind=kind, eyebrow=dict(group=group, topic=topic, basis=basis), head=head, **slide, foot=dict(notes=notes, source=source, asof=asof_))
     OUT.append(dict(id=id_, kind=kind, family=fam, variant=variant, title=title, tags=["4판"], real=real, facts=facts, slide=slide))
@@ -110,7 +110,7 @@ add("N001", "events", "F01", "사건 주석 선", "원/달러 환율과 정책 �
     dict(최고=[hi, r(k[hi], 1)], 최저=[lo, r(k[lo], 1)], 끝=[lab[-1], v[-1]]),
     "환율", "원/달러 환율과 정책 발표 여섯", "월평균, 단위: 원",
     f"원/달러 환율은 {lo} **{f(k[lo],0)}원**에서 {hi} **{f(k[hi],0)}원**까지 {f(k[hi]-k[lo],0)}원 움직였고, 연준 첫 인하(2024.09) 달 평균은 **{f(k['2024.09'],0)}원**이었음",
-    ["사건 날짜는 한국은행 · 연준 · 미국 정부가 공개한 발표월", "환율은 월평균"], "FRED(DEXKOUS)", "2026.10.31")
+    ["사건 날짜는 한국은행, 연준, 미국 정부가 공개한 발표월", "환율은 월평균"], "FRED(DEXKOUS)", "2026.10.31")
 
 # ---------------------------------------------------------------- N002 국면 음영 선
 ff = snap1("fred_fedfunds"); lab2 = list(ff.keys()); vv = list(ff.values()); runs = []
@@ -124,14 +124,14 @@ for i in range(1, len(vv)):
 bands = [{"from": a - 1, "to": b, "name": "긴축" if kd > 0 else "완화", "tone": "main" if kd > 0 else "soft"} for kd, a, b in runs if b - a >= 2]
 up = [b for b in bands if b["name"] == "긴축"]; dn = [b for b in bands if b["name"] == "완화"]
 hk0, hk1 = lab2[up[0]["from"] + 1], lab2[up[-1]["to"]]; cut0 = lab2[dn[0]["from"] + 1]
-add("N002", "events", "F01", "국면 음영 선", "연방기금금리와 긴축 · 완화 국면",
+add("N002", "events", "F01", "국면 음영 선", "연방기금금리와 긴축, 완화 국면",
     dict(labels=lab2, series=[dict(name="연방기금금리", data=[r(x, 2) for x in vv])], unit="%", dec=1, y=dict(min=0, max=6, step=1, dec=0), xwant=6, area=False, bands=bands,
          events=[dict(at=up[0]["from"] + 1, text="첫 인상 " + hk0), dict(at=up[-1]["to"], text="마지막 인상 " + hk1), dict(at=dn[0]["from"] + 1, text="첫 인하 " + cut0)],
          callout=dict(text=f"{f(vv[-1],2)}%")),
     dict(국면=[(b["name"], lab2[b["from"]], lab2[b["to"]]) for b in bands], 끝=vv[-1]),
-    "기준금리", "연방기금금리의 긴축 · 완화 국면", "월평균, 단위: %",
+    "기준금리", "연방기금금리의 긴축, 완화 국면", "월평균, 단위: %",
     f"연방기금금리는 {hk0}~{hk1} 긴축으로 **{f(vv[0],2)}%**에서 **{f(max(vv),2)}%**까지 올랐고 {cut0} 첫 인하 뒤 완화 국면에서 **{f(vv[-1],2)}%**임",
-    ["긴축 · 완화 띠 = 월 변화가 0.05%p 넘게 이어진 구간(ECOM 계산)"], "FRED(FEDFUNDS)", "2026.10.31")
+    ["긴축, 완화 띠 = 월 변화가 0.05%p 넘게 이어진 구간(ECOM 계산)"], "FRED(FEDFUNDS)", "2026.10.31")
 
 # ---------------------------------------------------------------- N003 목표선 위아래 칠
 core = yoy(mon("PCEPILFE", "avg")); kk = keys(core, "2016.01", "2026.09"); v3 = [r(core[x], 2) for x in kk]
@@ -142,7 +142,7 @@ add("N003", "lnfill", "F01", "목표선 위아래 칠", "근원 PCE 물가 − �
     dict(위=n_up, 전체=len(kk), 정점=[pk, core[pk]], 끝=v3[-1]),
     "물가", "근원 PCE 물가와 목표 2%", "전년동월비, 단위: %",
     f"근원 PCE 물가는 {len(kk)}개월 중 **{n_up}개월**이 목표 2% 위였고 {pk} **{f(core[pk],1)}%**가 정점이며 {kk[-1]}에는 **{f(core[kk[-1]],1)}%**임",
-    ["근원 PCE = 식품 · 에너지를 뺀 개인소비지출 물가지수(ECOM 이 전년동월비 계산)"], "FRED(PCEPILFE)", asof("PCEPILFE"))
+    ["근원 PCE = 식품, 에너지를 뺀 개인소비지출 물가지수(ECOM 이 전년동월비 계산)"], "FRED(PCEPILFE)", asof("PCEPILFE"))
 
 # ---------------------------------------------------------------- N004 범위 띠 + 올해 선
 hh = mon("DHHNGSP", "avg"); mlabs = [f"{i}월" for i in range(1, 13)]
@@ -153,11 +153,11 @@ lo_b = [r(min(p), 2) for p in past]; hi_b = [r(max(p), 2) for p in past]
 above = sum(1 for m in range(10) if cur[m] > hi_b[m]); below = sum(1 for m in range(10) if cur[m] < lo_b[m]); inn = 10 - above - below
 add("N004", "lnband", "F01", "범위 띠 + 올해 선", "천연가스 가격: 5년 범위 안의 올해",
     dict(labels=mlabs, xraw=True, ticks=list(range(12)), series=[dict(name="2026년", data=cur, color="dark", dot=True), dict(name="5년 평균", data=avg5, color="cmp", dash=True, width=2.4)],
-         unit="달러", dec=2, y=dict(min=0, max=10, step=2, dec=0, unit="달러/MMBtu"), band=dict(lo=lo_b, hi=hi_b, name="2021~25년 최저 · 최고 범위", nameY=96), marks=[dict(at=9, s=0, text=f"{f(cur[9],2)}달러", pos="above")], rmargin=110),
+         unit="달러", dec=2, y=dict(min=0, max=10, step=2, dec=0, unit="달러/MMBtu"), band=dict(lo=lo_b, hi=hi_b, name="2021~25년 최저, 최고 범위", nameY=96), marks=[dict(at=9, s=0, text=f"{f(cur[9],2)}달러", pos="above")], rmargin=110),
     dict(올해=cur[:10], 범위안=inn, 위=above, 아래=below),
     "에너지", "헨리허브 천연가스 가격과 5년 범위", "월평균, 단위: 달러/MMBtu",
-    f"헨리허브 천연가스는 2026년 1~10월 중 **{inn}개월**이 지난 5년 최저 · 최고 범위 안이었고 나머지 {above+below}개월은 범위 밖이었으며 10월은 **{f(cur[9],2)}달러**임",
-    ["범위 띠 = 2021~2025년 같은 달 월평균 중 최저 · 최고"], "FRED(DHHNGSP)", asof("DHHNGSP"))
+    f"헨리허브 천연가스는 2026년 1~10월 중 **{inn}개월**이 지난 5년 최저, 최고 범위 안이었고 나머지 {above+below}개월은 범위 밖이었으며 10월은 **{f(cur[9],2)}달러**임",
+    ["범위 띠 = 2021~2025년 같은 달 월평균 중 최저, 최고"], "FRED(DHHNGSP)", asof("DHHNGSP"))
 
 # ---------------------------------------------------------------- N005 장기 로그 선 + 시대 띠
 ya = OD()
@@ -168,7 +168,7 @@ ix = lambda y: yrs.index(str(y))
 add("N005", "lnlog", "F01", "장기 로그 선 + 시대 띠", "미국 생산자물가 100년, 시대별 띠",
     dict(labels=yrs, xraw=True, ticks=[i for i, y in enumerate(yrs) if int(y) % 20 == 0], series=[dict(name="생산자물가", data=v5, color="dark")], unit="", dec=0, endNames=False,
          log=True, y=dict(ticks=[10, 20, 50, 100, 200, 400], min=8, max=400, dec=0, unit="지수(로그 눈금)"),
-         eras=[{"from": 0, "to": ix(1944), "name": "양차 대전 · 대공황", "tone": "soft"}, {"from": ix(1944), "to": ix(1971), "name": "브레턴우즈 체제", "tone": "main"}, {"from": ix(1971), "to": len(yrs) - 1, "name": "변동환율제", "tone": "soft"}],
+         eras=[{"from": 0, "to": ix(1944), "name": "양차 대전, 대공황", "tone": "soft"}, {"from": ix(1944), "to": ix(1971), "name": "브레턴우즈 체제", "tone": "main"}, {"from": ix(1971), "to": len(yrs) - 1, "name": "변동환율제", "tone": "soft"}],
          marks=[dict(at=len(yrs) - 1, s=0, text=f"{f(v5[-1],0)}", pos="below", anchor="end")], rmargin=60),
     dict(첫해=[yrs[0], v5[0]], 끝=[yrs[-1], v5[-1]], 배수=v5[-1] / v5[0]),
     "물가", "미국 생산자물가 장기 추이", "연평균 지수, 로그 눈금",
@@ -200,11 +200,11 @@ for sid, nm, c in [("PCOPPUSDM", "구리", "dark"), ("PIORECRUSDM", "철광석",
     m = mon(sid, "avg"); kk = keys(m, base, end7); lab7 = kk
     ser7.append(dict(name=nm, data=[r(m[x] / m[base] * 100, 1) for x in kk], color=c, width=3.6 if c == "dark" else 2.8)); last7[nm] = ser7[-1]["data"][-1]
 best = max(last7, key=last7.get); worst = min(last7, key=last7.get)
-add("N007", "lnidx", "F01", "기준 100 지수 선", "구리 · 철광석 · 밀 · 유가를 같은 날 100으로",
+add("N007", "lnidx", "F01", "기준 100 지수 선", "구리, 철광석, 밀, 유가를 같은 날 100으로",
     dict(labels=lab7, series=ser7, unit="", dec=0, y=dict(min=40, max=260, step=40, dec=0, unit="2019.12 = 100"), xwant=6, ref=dict(v=100), rmargin=100),
     last7, "원자재", "원자재 4종 가격을 같은 날 100으로 맞춘 추이", "월평균, 2019.12 = 100",
     f"2019.12를 100으로 맞추면 {end7} 기준 **{best}가 {f(last7[best],0)}**로 가장 많이 올랐고 {eun(worst)} **{f(last7[worst],0)}**로 가장 적게 올랐음",
-    ["각 가격(월평균)을 2019.12 값으로 나눠 100 기준으로 환산(ECOM 계산)", "WTI 는 일별 값의 월평균"], "FRED(PCOPPUSDM · PIORECRUSDM · PWHEAMTUSDM · DCOILWTICO)", asof("PCOPPUSDM"))
+    ["각 가격(월평균)을 2019.12 값으로 나눠 100 기준으로 환산(ECOM 계산)", "WTI 는 일별 값의 월평균"], "FRED(PCOPPUSDM, PIORECRUSDM, PWHEAMTUSDM, DCOILWTICO)", asof("PCOPPUSDM"))
 
 # ---------------------------------------------------------------- N008 선 + 아래 증감 막대
 m2 = mon("M2SL", "last"); g2 = yoy(m2); kk = keys(m2, "2015.01", "2026.09")
@@ -213,7 +213,7 @@ add("N008", "lnbars", "F01", "선 + 아래 증감 막대", "M2 통화량 수준�
     dict(labels=kk, series=[dict(name="M2", data=lv, color="dark", area=True)], unit="조 달러", dec=1, y=dict(min=10, max=25, step=5, dec=0, unit="조 달러"), xwant=6, bars=dict(name="전년 대비 증가율", unit="%", data=gb, dec=0, y=dict(min=-5, max=30, n=3)),
          marks=[dict(at=len(kk) - 1, s=0, text=f"{f(lv[-1],1)}조 달러", pos="above", anchor="end")], endNames=False, rmargin=60),
     dict(최대증가=[gmax, g2[gmax]], 최저증가=[gmin, g2[gmin]], 끝=lv[-1]),
-    "통화량", "미국 M2 통화량", "월말, 단위: 조 달러 · %",
+    "통화량", "미국 M2 통화량", "월말, 단위: 조 달러 / %",
     f"미국 M2는 {kk[0]} **{f(lv[0],1)}조 달러**에서 {kk[-1]} **{f(lv[-1],1)}조 달러**로 늘었고 증가율은 {gmax} **{f(g2[gmax],1)}%**에서 {gmin} **{f(g2[gmin],1)}%**로 꺾였음",
     ["증가율 = 전년동월비(ECOM 계산), 마이너스 막대는 회색"], "FRED(M2SL)", asof("M2SL"))
 
@@ -258,9 +258,9 @@ add("N010", "lnlag", "F01", "시차 당긴 선", f"M2 증가율을 {lag}개월 �
     dict(labels=kk, series=[dict(name="소비자물가", data=c10, color="dark"), dict(name=f"M2({lag}개월 뒤로)", data=sh, color="g65", width=3), dict(name="M2 원래 자리", data=orig, color="gray", dash=True, width=2.2, nameColor="mute")], unit="%", dec=1,
          y=dict(min=-5, max=30, step=5, dec=0, suf="%", unit="전년동월비 %"), xwant=6, shift={"from": kk.index(pm), "to": kk.index(pm_s), "s": 2, "text": f"{lag}개월 시차", "y": 70}, rmargin=170),
     dict(시차=lag, 상관=cc, M2정점=pm, 물가정점=[pc, cpi[pc]]),
-    "통화량 · 물가", "M2 증가율과 소비자물가의 시차", "전년동월비, 단위: %",
+    "통화량, 물가", "M2 증가율과 소비자물가의 시차", "전년동월비, 단위: %",
     f"M2 증가율은 {pm} **{f(m2y[pm],1)}%**로 정점이었고 물가는 {pc} **{f(cpi[pc],1)}%**로 정점이어서, 통화량을 **{lag}개월** 뒤로 밀면 두 선 모양이 겹침",
-    [f"시차 = 2000년 이후 상관이 가장 큰 {lag}개월(상관계수 {cc:.2f}, 6~30개월 범위에서 탐색)", "M2 는 월말 값의 전년동월비"], "FRED(CPIAUCSL · M2SL)", asof("CPIAUCSL"))
+    [f"시차 = 2000년 이후 상관이 가장 큰 {lag}개월(상관계수 {cc:.2f}, 6~30개월 범위에서 탐색)", "M2 는 월말 값의 전년동월비"], "FRED(CPIAUCSL, M2SL)", asof("CPIAUCSL"))
 
 # ---------------------------------------------------------------- N011 이동평균 교차
 wd = D("DCOILWTICO"); px = [b for a, b in wd]; dts = [a for a, b in wd]
@@ -282,21 +282,21 @@ for i in range(1, len(lab11)):
     d0 = a11[i - 1] - b11[i - 1]; d1_ = a11[i] - b11[i]
     if d0 <= 0 < d1_: cr.append((i, "골든 크로스", dts[i0 + i]))
     elif d0 >= 0 > d1_: cr.append((i, "데드 크로스", dts[i0 + i]))
-add("N011", "lnma", "F01", "이동평균 교차", "WTI 유가와 50일 · 200일 이동평균",
+add("N011", "lnma", "F01", "이동평균 교차", "WTI 유가와 50일, 200일 이동평균",
     dict(labels=lab11, series=[dict(name="WTI", data=p11, color="gray", width=2), dict(name="50일", data=a11, color="dark", width=3.4), dict(name="200일", data=b11, color="cmp", width=3, dash=True)], unit="달러", dec=0, y=dict(min=40, max=110, step=10, dec=0, unit="달러/배럴"),
          ticks=xticks(lab11, (1, 4, 7, 10)),
          marks=[dict(at=i, s=1, text=f"{t}\n{d[2:].replace('-', '.')}", pos="above" if t.startswith("골") else "below", tone="warn" if t.startswith("데") else "main") for i, t, d in cr], rmargin=80),
     dict(교차=[[t, d] for i, t, d in cr], 끝=p11[-1]),
     "에너지", "WTI 유가의 이동평균 교차", "일별 종가, 단위: 달러/배럴",
     f"WTI는 2023.06 이후 50일선이 200일선을 **{len(cr)}번** 교차했고 마지막은 {cr[-1][2].replace('-', '.')} {cr[-1][1]}이며 {dts[-1].replace('-', '.')} 종가는 **{f(p11[-1],1)}달러**임",
-    ["이동평균 = 최근 50 · 200 거래일 종가 평균, 교차 = 두 평균 선이 위아래를 바꾼 날(ECOM 계산)"], "FRED(DCOILWTICO)", asof("DCOILWTICO"))
+    ["이동평균 = 최근 50, 200 거래일 종가 평균, 교차 = 두 평균 선이 위아래를 바꾼 날(ECOM 계산)"], "FRED(DCOILWTICO)", asof("DCOILWTICO"))
 
 # ---------------------------------------------------------------- N012 끝점 큰 숫자
 mg = [(a, b) for a, b in D("MORTGAGE30US") if a >= "2016-01-01"]; lab12 = [a[:7].replace("-", ".") for a, b in mg]; v12 = [b for a, b in mg]
 pk12 = max(range(len(v12)), key=lambda i: v12[i]); lo12 = min(range(len(v12)), key=lambda i: v12[i])
 add("N012", "lnend", "F01", "끝점 큰 숫자 선", "30년 모기지 금리, 지금 값을 크게",
     dict(labels=lab12, series=[dict(name="30년 모기지", data=v12, color="dark", area=True, width=3)], unit="%", dec=2, y=dict(min=2, max=8, step=2, dec=0, suf="%"), ticks=[i for i in xticks(lab12, (1,)) if int(lab12[i][:4]) % 2 == 0],
-         endNames=False, endbig=dict(s=0, text=f"{f(v12[-1],2)}%", sub=f"30년 모기지 금리 · {mg[-1][0][5:].replace('-', '.')} 기준"), marks=[dict(at=lo12, s=0, text=f"최저 {f(v12[lo12],2)}%\n{lab12[lo12]}", pos="below")]),
+         endNames=False, endbig=dict(s=0, text=f"{f(v12[-1],2)}%", sub=f"30년 모기지 금리, {mg[-1][0][5:].replace('-', '.')} 기준"), marks=[dict(at=lo12, s=0, text=f"최저 {f(v12[lo12],2)}%\n{lab12[lo12]}", pos="below")]),
     dict(끝=v12[-1], 최저=[lab12[lo12], v12[lo12]], 최고=[lab12[pk12], v12[pk12]]),
     "주택금융", "미국 30년 모기지 금리", "주간, 단위: %",
     f"미국 30년 모기지 금리는 {lab12[lo12]} 최저 **{f(v12[lo12],2)}%**에서 **{f(v12[-1]-v12[lo12],2)}%p** 올라 {mg[-1][0].replace('-', '.')} 현재 **{f(v12[-1],2)}%**이며 이 구간 최고는 {f(v12[pk12],2)}%임",
@@ -310,20 +310,20 @@ add("N013", "lnarrow", "F01", "구간 수익률 화살표", "나스닥 고점 �
     dict(labels=kk, series=[dict(name="나스닥", data=v13, color="dark", area=True)], unit="", dec=0, y=dict(min=0, max=30000, step=10000, dec=0, unit="지수"), xwant=6, endNames=False, rmargin=60,
          arrows=[{"from": pi, "to": ti, "s": 0, "text": f"{f(dn_,0)}%", "sub": f"{kk[pi]} → {kk[ti]}", "tone": "warn", "dx": -60, "dy": -70}, {"from": ti, "to": li, "s": 0, "text": f"{f(up_,0,True)}%", "sub": f"{kk[ti]} → {kk[li]}", "tone": "main", "dx": -60, "dy": 50}]),
     dict(고점=[kk[pi], v13[pi]], 저점=[kk[ti], v13[ti]], 끝=[kk[li], v13[li]], 하락=dn_, 상승=up_),
-    "주가", "나스닥 종합지수의 구간 수익률", "월말 종가, 단위: 지수 · %",
+    "주가", "나스닥 종합지수의 구간 수익률", "월말 종가, 단위: 지수 / %",
     f"나스닥은 {kk[pi]} 고점에서 {kk[ti]} 저점까지 **{f(dn_,0)}%** 빠졌다가 {kk[li]}까지 **{f(up_,0,True)}%** 올라 고점보다 **{f((v13[li]/v13[pi]-1)*100,0)}%** 높음",
     ["구간 수익률 = 끝 지수 ÷ 시작 지수 − 1(월말 종가, ECOM 계산)"], "FRED(NASDAQCOM)", asof(NAS))
 
 # ---------------------------------------------------------------- N014 거울 선
 rv = dict(D("FYFR")); ex = dict(D("FYONET")); df = dict(D("FYFSD")); yy = sorted(y for y in rv if y[:4] >= "1960" and y in ex); lab14 = [y[:4] for y in yy]
 inc = [r(rv[y] / 1e6, 2) for y in yy]; spd = [r(ex[y] / 1e6, 2) for y in yy]; dfl = df[yy[-1]] / 1e6
-add("N014", "lnmirror", "F01", "거울 선(위 · 아래)", "미국 연방 수입은 위, 지출은 아래로 뒤집어",
+add("N014", "lnmirror", "F01", "거울 선(위, 아래)", "미국 연방 수입은 위, 지출은 아래로 뒤집어",
     dict(labels=lab14, xraw=True, ticks=[i for i, y in enumerate(lab14) if int(y) % 10 == 0], series=[dict(name="연방 수입", data=inc, color="dark"), dict(name="연방 지출", data=spd, color="cmp")], unit="조 달러", dec=1, mirror=True,
          y=dict(min=-8, max=8, step=2, dec=0, unit="조 달러(지출은 아래로)"), marks=[dict(at=len(lab14) - 1, s=0, text=f"{lab14[-1]} 적자 {f(-dfl,1)}조 달러", pos="above", anchor="end", dy=-6)], rmargin=100),
     dict(수입=inc[-1], 지출=spd[-1], 적자=dfl),
     "재정", "미국 연방정부 수입과 지출", "회계연도, 단위: 조 달러",
     f"미국 연방 수입은 {lab14[0]}년 {f(inc[0],2)}조 달러에서 {lab14[-1]}년 **{f(inc[-1],1)}조 달러**로, 지출은 **{f(spd[-1],1)}조 달러**로 늘어 수입과 지출의 간격이 **{f(-dfl,1)}조 달러**임",
-    ["지출을 마이너스로 뒤집어 그림, 눈금은 절댓값", "명목 금액(물가 반영 안 함)"], "FRED(FYFR · FYONET · FYFSD)", asof("FYFR"))
+    ["지출을 마이너스로 뒤집어 그림, 눈금은 절댓값", "명목 금액(물가 반영 안 함)"], "FRED(FYFR, FYONET, FYFSD)", asof("FYFR"))
 
 # ---------------------------------------------------------------- N015 해마다 겹친 선
 gm = collections.defaultdict(list)
@@ -373,14 +373,14 @@ def ext(m, per, fn):
 cA = ext(cpiA, PA, max); cB = ext(cpiA, PB, max); mA = ext(mg_m, PA, max); mB = ext(mg_m, PB, max); uA = ext(us_m, PA, min); uB = ext(us_m, PB, min)
 dA = ("1982.10", dq["1982.10"]); dB = (list(dq)[-1], list(dq.values())[-1]); m2A = ext(m2g, PA, max); m2B = ext(m2g, PB, max); gA = ext(gq, PA, min); gB = ext(gq, PB, min)
 add("N099", "axis", "F09", "그때 vs 지금 두 칸", "1970년대와 지금, 숫자 넷씩 마주",
-    dict(center=dict(title="1970년대 vs 지금"), left=dict(title="1970년대", def_="1973~1982", sub="두 차례 석유 파동과 물가 급등", badge="none"), right=dict(title="지금", def_="2021~2026", sub="팬데믹 뒤 물가 · 금리 급등", badge="none"),
+    dict(center=dict(title="1970년대 vs 지금"), left=dict(title="1970년대", def_="1973~1982", sub="두 차례 석유 파동과 물가 급등", badge="none"), right=dict(title="지금", def_="2021~2026", sub="팬데믹 뒤 물가, 금리 급등", badge="none"),
          rows=[dict(label="물가 정점", left=f"**{f(cA[1],1)}%** ({cA[0]})", right=f"**{f(cB[1],1)}%** ({cB[0]})"), dict(label="모기지 금리 정점", left=f"**{f(mA[1],1)}%** ({mA[0]})", right=f"**{f(mB[1],1)}%** ({mB[0]})"),
                dict(label="소비자심리 저점", left=f"**{f(uA[1],1)}** ({uA[0]})", right=f"**{f(uB[1],1)}** ({uB[0]})"), dict(label="연방부채 / GDP", left=f"**{f(dA[1],0)}%** ({dA[0]})", right=f"**{f(dB[1],0)}%** ({dB[0]})")],
          result=dict(left=f"물가 정점이 지금의 **{f(cA[1]/cB[1],1)}배**", right=f"부채 비율이 1970년대의 **{f(dB[1]/dA[1],1)}배**")),
     dict(물가=[cA, cB], 모기지=[mA, mB], 심리=[uA, uB], 부채=[dA, dB]),
     "역사 비교", "1970년대와 지금의 숫자 비교", "물가는 전년동월비, 단위: %",
     f"물가 정점은 1970년대 **{f(cA[1],1)}%**, 지금 **{f(cB[1],1)}%**로 1970년대가 높았지만 소비자심리 저점은 **{f(uA[1],0)}**와 **{f(uB[1],0)}**로 비슷하고 부채 비율은 **{f(dB[1]/dA[1],1)}배**임",
-    ["부채 비율은 기간 마지막 분기(1982.10)와 최신 분기 값", "소비자심리 = 미시간대 지수"], "FRED(CPIAUCSL · MORTGAGE30US · UMCSENT · GFDEGDQ188S)", asof("CPIAUCSL"))
+    ["부채 비율은 기간 마지막 분기(1982.10)와 최신 분기 값", "소비자심리 = 미시간대 지수"], "FRED(CPIAUCSL, MORTGAGE30US, UMCSENT, GFDEGDQ188S)", asof("CPIAUCSL"))
 
 # ---- N100 사건 기준 겹친 선(첫 장단기 역전 뒤 나스닥)
 t3m = mon("T10Y3M", "avg"); tk = list(t3m.keys()); eps = []
@@ -409,7 +409,7 @@ add("N100", "overlay", "F09", "사건 기준 겹친 선", "장단기 역전 뒤 
     dict(역전월=eps, 이번=nowd),
     "역사 비교", "첫 장단기 금리 역전 뒤 나스닥", "역전월 = 0, 나스닥(역전월 = 100)",
     f"10년−3개월 금리가 처음 뒤집힌 달({', '.join(e[:4] for e in eps[:-1])}, 이번 {eps[-1]}) 뒤 24개월 나스닥은 **{f(min(fin.values()),0)}~{f(max(fin.values()),0)}**로 갈려 일정한 모양이 없음",
-    ["역전월 = 10년−3개월 금리차 월평균이 처음 마이너스가 된 달(깊이 −0.1%p 이상 구간만)", "나스닥은 월평균, 역전월 값을 100으로 환산"], "FRED(T10Y3M · NASDAQCOM)", asof(NAS))
+    ["역전월 = 10년−3개월 금리차 월평균이 처음 마이너스가 된 달(깊이 −0.1%p 이상 구간만)", "나스닥은 월평균, 역전월 값을 100으로 환산"], "FRED(T10Y3M, NASDAQCOM)", asof(NAS))
 
 # ---- N101 닮은 점 · 다른 점 표
 
@@ -417,20 +417,20 @@ add("N100", "overlay", "F09", "사건 기준 겹친 선", "장단기 역전 뒤 
 def sim(a, b, tol=.3): return abs(a - b) / max(abs(a), abs(b)) <= tol
 
 
-rowsT = [("물가 정점(전년동월비)", f"{f(cA[1],1)}% · {cA[0]}", f"{f(cB[1],1)}% · {cB[0]}", sim(cA[1], cB[1])),
-         ("모기지 금리 정점", f"{f(mA[1],1)}% · {mA[0]}", f"{f(mB[1],1)}% · {mB[0]}", sim(mA[1], mB[1], .45)),
-         ("소비자심리 저점", f"{f(uA[1],1)} · {uA[0]}", f"{f(uB[1],1)} · {uB[0]}", sim(uA[1], uB[1])),
-         ("M2 증가율 정점", f"{f(m2A[1],1)}% · {m2A[0]}", f"{f(m2B[1],1)}% · {m2B[0]}", sim(m2A[1], m2B[1])),
-         ("실질 GDP 최저 분기(연율)", f"{f(gA[1],1)}% · {gA[0]}", f"{f(gB[1],1)}% · {gB[0]}", sim(gA[1], gB[1])),
-         ("연방부채 / GDP", f"{f(dA[1],0)}% · {dA[0]}", f"{f(dB[1],0)}% · {dB[0]}", sim(dA[1], dB[1]))]
+rowsT = [("물가 정점(전년동월비)", f"{f(cA[1],1)}% / {cA[0]}", f"{f(cB[1],1)}% / {cB[0]}", sim(cA[1], cB[1])),
+         ("모기지 금리 정점", f"{f(mA[1],1)}% / {mA[0]}", f"{f(mB[1],1)}% / {mB[0]}", sim(mA[1], mB[1], .45)),
+         ("소비자심리 저점", f"{f(uA[1],1)}, {uA[0]}", f"{f(uB[1],1)}, {uB[0]}", sim(uA[1], uB[1])),
+         ("M2 증가율 정점", f"{f(m2A[1],1)}% / {m2A[0]}", f"{f(m2B[1],1)}% / {m2B[0]}", sim(m2A[1], m2B[1])),
+         ("실질 GDP 최저 분기(연율)", f"{f(gA[1],1)}% / {gA[0]}", f"{f(gB[1],1)}% / {gB[0]}", sim(gA[1], gB[1])),
+         ("연방부채 / GDP", f"{f(dA[1],0)}% / {dA[0]}", f"{f(dB[1],0)}% / {dB[0]}", sim(dA[1], dB[1]))]
 nsim = sum(1 for x in rowsT if x[3])
-add("N101", "table", "F09", "닮은 점 · 다른 점 표", "1970년대와 지금, 항목별 닮음 여부",
+add("N101", "table", "F09", "닮은 점 / 다른 점 표", "1970년대와 지금, 항목별 닮음 여부",
     dict(cols=[dict(t="항목", w=300, k=True), dict(t="1970년대(1973~82)", w=260, align="center"), dict(t="지금(2021~26)", w=260, align="center"), dict(t="판정", w=160, align="center", hc=True)],
          rows=[dict(c=[a, b, c, ""], hi=bool(s_)) for a, b, c, s_ in rowsT], chips={f"{i},3": dict(text="비슷" if s_ else "다름", dir="up" if s_ else "") for i, (a, b, c, s_) in enumerate(rowsT)}),
     dict(항목=[[a, b, c, s_] for a, b, c, s_ in rowsT]),
-    "역사 비교", "1970년대와 지금의 닮은 점 · 다른 점", "정점 · 저점 비교",
+    "역사 비교", "1970년대와 지금의 닮은 점, 다른 점", "정점, 저점 비교",
     f"여섯 항목 중 **{nsim}개**는 1970년대와 지금이 비슷했고 **{6-nsim}개**는 달랐으며, 가장 크게 다른 것은 연방부채 비율로 **{f(dA[1],0)}%**에서 **{f(dB[1],0)}%**가 됨",
-    ["비슷 = 두 값 차이가 큰 값의 30%(모기지 금리는 45%) 이내(ECOM 기준)", "부채 비율은 1982.10과 최신 분기 값"], "FRED(CPIAUCSL · MORTGAGE30US · UMCSENT · M2SL · A191RL1Q225SBEA · GFDEGDQ188S)", asof("CPIAUCSL"))
+    ["비슷 = 두 값 차이가 큰 값의 30%(모기지 금리는 45%) 이내(ECOM 기준)", "부채 비율은 1982.10과 최신 분기 값"], "FRED(CPIAUCSL, MORTGAGE30US, UMCSENT, M2SL, A191RL1Q225SBEA, GFDEGDQ188S)", asof("CPIAUCSL"))
 
 # ---- N102 사례 카드 연표 (침체 사례)
 us = mon("USREC", "last"); uk = list(us.keys()); allrec = []; st_ = None
@@ -447,14 +447,14 @@ for a, b in [x for x in allrec if x[0] >= "1981.01"][-5:]:
     qv = [(k_, v_) for k_, v_ in gq.items() if mnum(a) - 2 <= mnum(k_) <= mnum(b)]
     worst = min(qv, key=lambda x: x[1]); t_ = [t3m[x] for x in tk if shiftk(a, 12) <= x <= a]
     cards.append(dict(start=decy(a), end=decy(b), title=f"{a}~{b[5:] if a[:4] == b[:4] else b}", big=dict(value=str(mdiff(a, b)), unit="개월"), label="침체 기간",
-                      rows=[dict(k="실질 GDP 최저 분기", v=f"{f(worst[1],1)}% · {worst[0]}"), dict(k="침체 전 12개월 10Y−3M 최저", v=(f"{f(min(t_),2)}%p" if t_ else "자료 없음"))], hi=False))
+                      rows=[dict(k="실질 GDP 최저 분기", v=f"{f(worst[1],1)}% / {worst[0]}"), dict(k="침체 전 12개월 10Y−3M 최저", v=(f"{f(min(t_),2)}%p" if t_ else "자료 없음"))], hi=False))
 cards[-1]["hi"] = True; nmax = max(cards, key=lambda c: int(c["big"]["value"]))
 add("N102", "lncards", "F09", "사례 카드 연표", "1981년 이후 침체 다섯 번과 결과",
     dict(axis={"from": 1980, "to": 2026, "step": 10}, axisTitle="침체 시기(막대 폭 = 기간)", cards=cards),
     dict(사례=cards),
     "역사 비교", "1981년 이후 미국 경기 침체 사례", "NBER 침체 기간, 단위: 개월",
     f"1981년 이후 침체 다섯 번은 짧게는 **{min(int(c['big']['value']) for c in cards)}개월**, 길게는 **{nmax['big']['value']}개월**({nmax['title']}) 이어졌고 마지막은 {cards[-1]['title']}임",
-    ["침체 기간 = FRED USREC(NBER 판정)가 1인 달 수, 시작 · 끝은 그 달 표기", "금리차는 침체 시작 전 12개월 중 10년−3개월 최저(2000년 이후 자료만)"], "FRED(USREC · A191RL1Q225SBEA · T10Y3M)", asof("USREC"))
+    ["침체 기간 = FRED USREC(NBER 판정)가 1인 달 수, 시작, 끝은 그 달 표기", "금리차는 침체 시작 전 12개월 중 10년−3개월 최저(2000년 이후 자료만)"], "FRED(USREC, A191RL1Q225SBEA, T10Y3M)", asof("USREC"))
 
 
 # ---- N103 두 시대 같은 축 (시작 뒤 몇 해, 연평균 물가)
@@ -476,7 +476,7 @@ add("N103", "overlay", "F09", "두 시대 같은 축", "물가 급등 시작 뒤
     dict(a73=a73, b21=b21),
     "역사 비교", "물가 급등 시작 뒤 해마다 연평균 물가", "시작 해 = 0, 연평균 전년동월비, 단위: %",
     f"물가 급등 시작 뒤 {peakA}년째 1970년대는 **{f(max(a73),1)}%**로 정점이었고 이어 두 번째 파도가 왔으나 지금은 **{f(max(b21v),1)}%** 정점 뒤 한 번 꺾임",
-    ["1973년 · 2021년을 0으로 맞추고 해마다 소비자물가 전년동월비의 연평균을 그림"], "FRED(CPIAUCSL)", asof("CPIAUCSL"))
+    ["1973년, 2021년을 0으로 맞추고 해마다 소비자물가 전년동월비의 연평균을 그림"], "FRED(CPIAUCSL)", asof("CPIAUCSL"))
 
 # ---- N104 사례별 결과 막대(역전 → 침체 시작까지 개월)
 starts = [kx for i, kx in enumerate(uk) if us[kx] == 1 and i > 0 and us[uk[i - 1]] == 0]
@@ -493,7 +493,7 @@ add("N104", "bar", "F09", "사례별 결과 막대", "장단기 금리 역전 �
     dict(사례=fin104),
     "역사 비교", "금리 역전부터 침체 시작까지", "10년−3개월 금리 역전월 → NBER 침체 시작, 단위: 개월",
     f"10년−3개월 금리가 뒤집힌 뒤 침체가 시작되기까지 **{min(done)}~{max(done)}개월** 걸렸고, {eps[-1]} 역전은 **{fin104[-1][2]}개월**이 지나도록 침체 판정이 없음",
-    ["역전월 = 10년−3개월 금리차 월평균이 처음 마이너스가 된 달", f"마지막 막대는 침체가 아직 없어 {uk[-1]}까지 지난 개월 수"], "FRED(T10Y3M · USREC)", asof("USREC"))
+    ["역전월 = 10년−3개월 금리차 월평균이 처음 마이너스가 된 달", f"마지막 막대는 침체가 아직 없어 {uk[-1]}까지 지난 개월 수"], "FRED(T10Y3M, USREC)", asof("USREC"))
 
 
 # ---- N105 짝 도식(지금 ↔ 옛 사건)
@@ -513,9 +513,9 @@ add("N105", "lnpair", "F09", "짝 도식", "지금 상황과 옛 사건 짝 맞�
         dict(link="장단기 금리가\n뒤집힘", now=dict(title=f"{e_new} 역전", value=f"{inv_len(e_new)}개월", sub=f"뒤집힌 기간, 깊이 {f(inv_depth(e_new),2)}%p"), old=dict(title=f"{e_old} 역전", value=f"{inv_len(e_old)}개월", sub=f"뒤집힌 기간, 깊이 {f(inv_depth(e_old),2)}%p")),
         dict(link="주가가\n고점에서 하락", now=dict(title=f"{t3[:4]}년 나스닥 낙폭", value=f"{f(d3,0)}%", sub=f"{t3} 저점"), old=dict(title=f"{t1[:4]}년 나스닥 낙폭", value=f"{f(d1,0)}%", sub=f"{t1} 저점"))]),
     dict(),
-    "역사 비교", "지금 상황과 닮은 옛 사건", "물가 · 금리 · 주가 세 짝",
-    f"지금의 물가 급등(**{f(cB[1],1)}%**) · 금리 역전(**{inv_len(e_new)}개월**) · 나스닥 낙폭(**{f(d3,0)}%**)을 각각 1970년대 · {e_old[:4]}년 · {t1[:4]}년 옛 사건과 짝지어 크기를 견줌",
-    ["짝 맞춤은 ECOM 이 고른 비교(같은 지표의 과거 대표 사례)", "낙폭은 일별 종가 기준 월 최저"], "FRED(CPIAUCSL · T10Y3M · NASDAQCOM)", asof("CPIAUCSL"))
+    "역사 비교", "지금 상황과 닮은 옛 사건", "물가, 금리, 주가 세 짝",
+    f"지금의 물가 급등(**{f(cB[1],1)}%**), 금리 역전(**{inv_len(e_new)}개월**), 나스닥 낙폭(**{f(d3,0)}%**)을 각각 1970년대, {e_old[:4]}년, {t1[:4]}년 옛 사건과 짝지어 크기를 견줌",
+    ["짝 맞춤은 ECOM 이 고른 비교(같은 지표의 과거 대표 사례)", "낙폭은 일별 종가 기준 월 최저"], "FRED(CPIAUCSL, T10Y3M, NASDAQCOM)", asof("CPIAUCSL"))
 
 # ---- N106 순환 원 위 지금 위치
 recs = [x for x in allrec if x[0] >= "1945.01"]
@@ -545,7 +545,7 @@ add("N179", "curve", "F19", "수익률 곡선 전후", "미국 국채 수익률 
     dict(전=ca, 후=cn, 변화=chg),
     "채권", "미국 국채 수익률 곡선", "만기별 금리 월평균, 단위: %",
     f"2년물이 **{f(ca[3],2)}%**에서 **{f(cn[3],2)}%**, 10년물이 **{f(ca[7],2)}%**에서 **{f(cn[7],2)}%**로 1년 사이 만기별 금리가 바뀌었고 변화가 가장 큰 만기는 **{mats[mx][0]}({f(chg[mx],2,True)}%p)**임",
-    ["2년 · 10년물은 월평균(FRED DGS2 · DGS10), 나머지는 일별 값의 월평균"], "FRED(DGS3MO · DGS6MO · DGS1 · DGS2 · DGS3 · DGS5 · DGS7 · DGS10 · DGS20 · DGS30)", "2026.10.31")
+    ["2년, 10년물은 월평균(FRED DGS2, DGS10), 나머지는 일별 값의 월평균"], "FRED(DGS3MO, DGS6MO, DGS1, DGS2, DGS3, DGS5, DGS7, DGS10, DGS20, DGS30)", "2026.10.31")
 
 
 # ---------------------------------------------------------------- 쓰기
@@ -563,3 +563,8 @@ for x in OUT:
 (ROOT / "style" / "demo4_r1_F01.json").write_text(json.dumps(dict(schema=3, meta=dict(session="R1", title="F01 1차 목업"), slides=[x["slide"] for x in lib]), ensure_ascii=False), encoding="utf-8")
 print(len(lib), "목업", sum(1 for x in OUT if x["real"]), "실제 값", sum(1 for x in OUT if not x["real"]), "예시 값")
 for x in lib: print(x["id"], x["kind"], hl(x["slide"]["head"]), x["slide"]["head"])
+
+
+# 가운뎃점, 헤드 굵게 금지(공통 문서 규칙): 만든 파일을 한 번 더 훑어 되살아난 것을 바꿈
+import nodot as _nodot
+_nodot.fix_outputs(ROOT, "F01")

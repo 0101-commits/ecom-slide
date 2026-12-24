@@ -2,6 +2,7 @@
 # 임시 git 저장소에 시험 열쇠와 가짜 이름 2개(실제 고객이 아님)의 해시를 넣고 걸려야 할 곳에서 걸리는지 본다.
 #  · 열쇠가 없으면 통과로 세지 않음(로컬 · 비공개 = 건너뜀 끝 코드 2, 공개 저장소 GitHub 작업 = 실패)
 #  · 파일 이름, svg · css · js · json 안 그림(base64)과 로고 묶음, 지난 커밋의 메시지와 더한 줄, 중간 커밋에만 있던 그림 파일
+#  · 구운 입체 모형(library/models/*.webp)은 같은 판 models.json 의 sha256 과 같을 때만 허용(맨 끝 트리 · 넣은 파일 · 지난 커밋)
 #  · 커밋 전(--staged) · 커밋 메시지(--message) · 올리기 전(--pre-push) 훅이 실제 git 커밋과 push 를 막는지
 # 그림 글자와 로고 묶음 글자는 이 파일이 공개 검사에 걸리지 않게 돌릴 때 이어 붙여 만든다.
 import json, os, shutil, subprocess, sys, tempfile
@@ -157,6 +158,50 @@ with tempfile.TemporaryDirectory() as td:
     check(rc == 1 and "메시지" in out, f"커밋 메시지의 이름 → 걸림 [{rc}]")
     rc, out = run(repo, "--range", "0000000000000000000000000000000000000000..HEAD")
     check(rc == 1, f"기준 커밋이 없으면(새 가지) 맨 끝 커밋이라도 봄 → 걸림 [{rc}]")
+
+    print("구운 입체 모형(library/models — 같은 판 models.json 의 sha256 과 같은 그림만)")
+    def bake(repo, name, data, listed=None):   # 그림과 목록을 함께 씀. listed = 목록에 적을 그림(다르면 sha256 이 어긋남)
+        import hashlib
+        put(repo, f"library/models/{name}.webp", data)
+        mj = Path(repo) / "library" / "models" / "models.json"
+        o = json.loads(mj.read_text(encoding="utf-8")) if mj.exists() else {}
+        o[name] = {"desc": "시험 모형", "sha256": hashlib.sha256(listed if listed is not None else data).hexdigest()}
+        put(repo, "library/models/models.json", json.dumps(o, ensure_ascii=False))
+    repo = new_repo(td, "model")
+    base = git(repo, "rev-parse", "HEAD").stdout.strip()
+    bake(repo, "bank", b"RIFF\x00fake-webp-1")
+    rc, out = run(repo)
+    check(rc == 0, f"목록에 이름 · sha256 이 같은 모형 그림 → 안 걸림 [{rc}: {last(out)}]")
+    put(repo, "library/models/coins.webp", b"RIFF\x00not-listed")
+    rc, out = run(repo)
+    check(rc == 1 and "coins.webp" in out, f"목록에 없는 모형 그림 → 걸림 [{rc}]")
+    (repo / "library" / "models" / "coins.webp").unlink()
+    put(repo, "library/models/bank.webp", b"RIFF\x00fake-webp-2")
+    rc, out = run(repo)
+    check(rc == 1 and "bank.webp" in out, f"그림이 바뀌었는데 목록 sha256 은 그대로 → 걸림 [{rc}]")
+    put(repo, "library/models/bank.webp", b"RIFF\x00fake-webp-1")
+    git(repo, "add", "-A")
+    rc, out = run(repo, "--staged")
+    check(rc == 0, f"커밋 전 : 같이 넣은 목록과 맞는 모형 그림 → 안 걸림 [{rc}: {last(out)}]")
+    git(repo, "commit", "-q", "-m", "모형 하나")
+    bake(repo, "bank", b"RIFF\x00fake-webp-3")   # 다시 구움 — 그림 · 목록이 함께 바뀜
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "모형 다시 구움")
+    rc, out = run(repo, "--range", f"{base}..HEAD")
+    check(rc == 0, f"--range : 커밋마다 그 커밋의 목록과 대조(옛 커밋의 옛 그림도 맞음) → 안 걸림 [{rc}: {last(out)}]")
+    mid = git(repo, "rev-parse", "HEAD").stdout.strip()
+    bake(repo, "chip", b"RIFF\x00fake-chip", listed=b"RIFF\x00other")   # 목록과 어긋난 채 커밋했다가
+    git(repo, "add", "-A")
+    rc, out = run(repo, "--staged")
+    check(rc == 1 and "chip.webp" in out, f"커밋 전 : 목록과 어긋난 모형 그림 → 걸림 [{rc}]")
+    git(repo, "commit", "-q", "--no-verify", "-m", "모형 어긋남")
+    bake(repo, "chip", b"RIFF\x00fake-chip")   # 다음 커밋에서 목록만 맞춤
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "목록 맞춤")
+    rc, out = run(repo)
+    check(rc == 0, f"맨 끝 트리만 보면 → 통과 [{rc}: {last(out)}]")
+    rc, out = run(repo, "--range", f"{mid}..HEAD")
+    check(rc == 1 and "chip.webp" in out and "커밋" in out, f"--range : 중간 커밋에서 목록과 어긋났던 모형 그림 → 걸림 [{rc}]")
 
     print("커밋 전(--staged) · 커밋 메시지(--message)")
     repo = new_repo(td, "staged")

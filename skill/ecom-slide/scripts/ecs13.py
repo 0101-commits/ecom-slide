@@ -268,7 +268,7 @@ def plan_checks(outline, add, glossary=None, has_sources=False):
 
 
 # ───────── 스토리보드 HTML ─────────
-def board_html(outline, issues, title=""):
+def board_html(outline, issues, title="", pic=None):
     m = outline.get("meta", {}) or {}
     sl = outline.get("slides", [])
     by = {}
@@ -286,10 +286,10 @@ header{padding:20px 24px 8px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;
 .r{font-size:12px;font-weight:700;border-radius:12px;padding:2px 8px;background:var(--l);justify-self:start;height:fit-content}.r.이어짐{background:var(--g);color:#fff}.r.개념,.r.전제{background:#dcefe6;color:var(--d)}
 .h{font-size:16px;font-weight:600}.a{font-size:12.5px;color:var(--m);margin-top:3px}.a b{color:var(--g);font-weight:700}
 .iss{margin-top:4px;font-size:12.5px}.iss span{display:inline-block;margin:2px 6px 0 0;padding:1px 8px;border-radius:10px;background:#eef1ef}.iss span.f{background:#f6e3db;color:var(--w);font-weight:700}
-.dt{font-size:12px;color:var(--m)}@media(max-width:640px){.s{grid-template-columns:34px 1fr}.r{grid-column:2}.s>div:last-child{grid-column:1/3}}"""
+.dt{font-size:12px;color:var(--m)}.pk{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}.pk figure{margin:0;width:260px;font-size:12.5px;color:var(--m)}.pk img{width:260px;height:auto;display:block;border:1px solid var(--l);border-radius:6px}.pk .on img{outline:3px solid var(--g)}.pk b{color:var(--t)}@media(max-width:640px){.s{grid-template-columns:34px 1fr}.r{grid-column:2}.s>div:last-child{grid-column:1/3}}"""
     fixn = sum(1 for x in issues if x["sev"] == FIX)
     out = [f"<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>스토리보드 {E(title)}</title><style>{css}</style><body>",
-           f"<header><h1>스토리보드: {E(title or m.get('title', ''))}</h1><p>헤드만 차례로 읽는 판. 장마다 역할, 받는 물음, 남기는 물음. 이 흐름이 맞으면 장을 만듦.</p></header>",
+           f"<header><h1>스토리보드: {E(title or m.get('title', ''))}</h1><p>헤드만 차례로 읽는 판. 장마다 역할, 받는 물음, 남기는 물음, 그림 후보. 이 흐름이 맞으면 장을 만듦.</p></header>",
            f"<div class=sum><b class={'f' if fixn else ''}>고칠 것 {fixn}</b><b>확인할 것 {len(issues) - fixn}</b><b>본문 {sum(1 for s in sl if is_body(s))}장</b></div>"]
     if by.get(0):
         out.append("<div class=sum>" + "".join(f"<b class={'f' if x['sev'] == FIX else ''}>{E(x['item'])}: {E(x['msg'])}</b>" for x in by[0]) + "</div>")
@@ -313,6 +313,12 @@ header{padding:20px 24px 8px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;
             asks += f"<div class=a><b>남김</b> {E(s['leave'])}</div>"
         if s.get("why"):
             asks += f"<div class=a><b>있는 이유</b> {E(s['why'])}</div>"
+        shots = "".join(f"<figure class='{'on' if n == 0 else ''}'>" + (f"<img src='pics/{E(pic[x['mock']])}' alt='{E(x['mock'])} 견본' width=1280 height=720 loading=lazy>" if x.get("mock") in (pic or {}) else "")
+                        + f"<figcaption><b>{'추천' if n == 0 else '다른 안'} {E(str(x.get('mock', '')))}</b> {E(x.get('why') or '')}{('<br>단위: ' + E(x['unit'])) if x.get('unit') else ''}</figcaption></figure>" for n, x in enumerate(y for y in s.get("pics") or [] if isinstance(y, dict)))
+        if s.get("st"):
+            asks += f"<div class=a><b>사실</b> {E({'확인': '원 출처 확인', '보도': '보도 확인', '계산': '직접 계산', '블로그': '블로그만 확인'}.get(s['st'], s['st']))}</div>"
+        if shots:
+            asks += f"<div class=pk>{shots}</div>"
         grp = {}
         for x in by.get(i, []):
             grp.setdefault((x["sev"], x["item"]), []).append(x["msg"])
@@ -499,3 +505,13 @@ def text_rules(deck, add):
         m = SLIDE_NO.search(body_text(s))
         if m:
             add(i, "장 번호 글", FIX, f"「{m.group(0)}」 — 장 번호를 글에 쓰지 않음(4권 B16)")
+
+
+def term_rules(deck, add, same):
+    """같은 말 묶음(terms/glossary.json same): 대표 낱말이 아닌 말이 보이는 글에 있으면 확인할 것(4권 B13)"""
+    for i, s in enumerate(deck.get("slides", []), 1):
+        txt = body_text(s)
+        for grp in same or []:
+            for w in grp[1:]:
+                if re.search(r"(?<![가-힣A-Za-z])" + re.escape(w) + r"(?![가-힣A-Za-z])", txt):
+                    add(i, "같은 말 묶음", CONF, f"「{w}」 → 대표 낱말 「{grp[0]}」(4권 B13, terms/glossary.json)")
