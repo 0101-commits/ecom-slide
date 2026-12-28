@@ -19,5 +19,5 @@ for key in PICK:
     facts.update(by_id[key].get("facts", {}))
 deck = {"schema": 3, "meta": {"session": "HOME", "title": "ecom-slide 열두 장", "date": M["got"][:10], "cover": "A", "combo": "A"}, "facts": facts, "slides": slides}
 out = ROOT / "gallery" / "home.html"
-out.write_text(ecs.page_html(deck, ROOT, title="ecom-slide 열두 장", brand=False, model_link="../library/models"), encoding="utf-8")
+out.write_text(ecs.page_html(deck, ROOT, title="ecom-slide 열두 장", brand=False, model_link="../library/models"), encoding="utf-8", newline="\n")
 print(out, round(out.stat().st_size / 1024), "KB", len(slides), "장")
