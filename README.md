@@ -9,6 +9,7 @@ ECOM 경제 스터디 발표를 **HTML 파일 하나**로 만드는 스킬의 �
 | `rules/` | 13판 규칙 = 만드는 단계 순서 6권 규칙 카드: `1_story.md`(스토리라인, 물음 사슬), `2_head.md`(헤드 문형, 받는 말), `3_design.md`(장 설계 카드, 관계 → 도식 사전, 쓰지 않는 도식), `4_body.md`(되물음, 칸 글, AI 말투 11유형), `5_screen.md`(화면 문법), `6_check.md`(점검 세 문, 검수 점검표), 개정 기록 `changelog.md`, 12판 → 13판 대조표 `map13.md`(`tools/rules_map13.py`), AI 말투 사전(`tone.json`, lint 가 읽음), 목업 고르기 참고 `mockup_map.md`, 12판까지 문서 `v12/`(대조표 도구가 읽음), 2판 `_보관/v2/`, 지적 근거 `지적기록.md` |
 | `library/mockups/` | 목업 533종(영상 문법과 그림 틀 포함, 계열 20개, 3판에서 남긴 80 포함, `v4/`, 만들기 `tools/make_mockups4*.py`) — `mockups.json`, `index.md`, 3판 목록 `v3/`, 판 2 원본 `v2/` |
 | `library/` | HCG 레퍼런스 골격 3,920장(`catalog.json`, `skeletons/`) |
+| `index.html` | 사이트 첫 화면. 목업 열두 장을 넘겨 본다. 장은 `python -X utf8 tools/build_home.py` 가 `gallery/home.html` 로 굽는다(목업이나 엔진을 고치면 다시 굽기) |
 | `gallery/` | 목업 모음(우리가 그린 틀, `mockups.html`, O 키), 레퍼런스 모음(남의 장표, `index.html`) |
 | `terms/`, `data/` | 용어 사전, 계열 번호 사전, 목업용 숫자 묶음(`snap/`, 받은 시각 표시) |
 | `skill/ecom-slide/` | 스킬 원본(SKILL.md, scripts/ecs.py). zip 은 `tools/sync_skill.py --zip` 이 lib/(엔진, 규칙, 목업)를 함께 넣어 만듦 |
