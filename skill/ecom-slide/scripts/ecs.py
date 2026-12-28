@@ -108,6 +108,10 @@ def browser():
 
 
 # ───────── setup ─────────
+# 까는 판을 정해 둠. pypdf 7 은 파이썬 3.10 부터라 맥 기본 파이썬 3.9 에는 6판의 끝 판
+PINS = {"pypdf": "7.3.1" if sys.version_info >= (3, 10) else "6.21.4", "fonttools": "4.60.2", "brotli": "1.2.1"}
+
+
 def cmd_setup(a):
     lib = lib_dir()
     msg = []
@@ -133,11 +137,12 @@ def cmd_setup(a):
             __import__(mod)
             deps[pkg] = True
         except ImportError:
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", pkg], capture_output=True, text=True, timeout=300)
+            pin = f"{pkg}=={PINS[pkg]}"
+            r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", pin], capture_output=True, text=True, timeout=300)
             if r.returncode != 0:
-                r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], capture_output=True, text=True, timeout=300)
+                r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", pin], capture_output=True, text=True, timeout=300)
             if r.returncode != 0 and sys.platform != "win32" and "externally-managed" in (r.stderr or ""):
-                r = venv_install(pkg)
+                r = venv_install(pin)
             deps[pkg] = r.returncode == 0
     cat = load(lib / "library" / "catalog.json", {"count": 0})
     ser = load(lib / "data" / "series.json", {"series": {}})

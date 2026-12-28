@@ -60,12 +60,12 @@ with tempfile.TemporaryDirectory() as t:
     t = Path(t)
     calls, res = setup_calls("darwin", t)
     ok("Mac: pip 이 막히면 전용 가상환경을 만듦", [sys.executable, "-m", "venv", "--clear", str(t / "venv")] in calls)
-    ok("Mac: 가상환경 파이썬으로 설치", [str(t / "venv" / "bin" / "python"), "-m", "pip", "install", "-q", "fonttools"] in calls)
+    ok("Mac: 가상환경 파이썬으로 설치", [str(t / "venv" / "bin" / "python"), "-m", "pip", "install", "-q", f"fonttools=={ecs.PINS['fonttools']}"] in calls)
     ok("Mac: 설치 성공으로 보고", res["deps"] == {"pypdf": True, "fonttools": True, "brotli": True})
 
     calls, res = setup_calls("win32", t)
-    want = [[sys.executable, "-m", "pip", "install", "-q", *u, p] for p in ("pypdf", "fonttools", "brotli") for u in (["--user"], [])]
-    ok("Windows: 명령이 전과 같음", calls == want)
+    want = [[sys.executable, "-m", "pip", "install", "-q", *u, f"{p}=={ecs.PINS[p]}"] for p in ("pypdf", "fonttools", "brotli") for u in (["--user"], [])]
+    ok("Windows: 정해 둔 판만 설치", calls == want)
 
     # 만들다 끊긴 가상환경(폴더는 있는데 pip 이 없음)은 다시 만들고, 멀쩡하면 그대로 씀
     make = [sys.executable, "-m", "venv", "--clear", str(t / "venv")]
