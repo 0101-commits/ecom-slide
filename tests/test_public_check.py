@@ -219,7 +219,7 @@ with tempfile.TemporaryDirectory() as td:
     git(repo, "add", "data/d.md")
     rc, out = run(repo, "--staged")
     check(rc == 0, f"깨끗한 파일 → 통과 [{rc}: {last(out)}]")
-    mf = Path(td) / "MSG"
+    mf = Path(td) / "COMMIT_MSG.txt"   # 「msg」 시험 저장소와 다른 이름 — 윈도는 대소문자를 가리지 않아 폴더와 부딪혔음
     mf.write_text(f"자료 정리\n\n# {EN} 는 주석 줄\n", encoding="utf-8")
     rc, out = run(repo, "--message", str(mf))
     check(rc == 0, f"주석 줄(#)의 이름은 안 봄 [{rc}]")
