@@ -8,7 +8,7 @@ import json, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from ref_build import hash_key, hit  # noqa: E402
+from ref_build import client_hashes, hash_key, hit  # noqa: E402
 
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
 TEXT = {".json", ".md", ".py", ".js", ".mjs", ".css", ".html", ".yml", ".yaml", ".txt", ".ps1", ".cmd", ".svg"}
@@ -46,8 +46,11 @@ def json_strings(o, path=""):
 
 def main():
     key = hash_key()
-    hashes = set(json.load(open(ROOT / "rules" / "client_hash.json", encoding="utf-8"))["h"]) if key else set()
+    hashes = client_hashes(ROOT / "rules" / "client_hash.json")
     bad, strings = [], {}
+    if key and hashes is None:
+        bad.append("ECOM_HASH_KEY 가 고객명 목록을 만든 열쇠와 다름")
+        key = ""
     try:  # 올라갈 파일만(.gitignore 로 빠진 로고 · 미리 보기는 제외)
         import subprocess
         ls = subprocess.run(["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard"], capture_output=True, text=True, encoding="utf-8", timeout=60)

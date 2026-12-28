@@ -32,4 +32,5 @@ ECOM 경제 스터디 발표를 **HTML 파일 하나**로 만드는 스킬의 �
 ## 관리자
 - 비밀값 : `ECOM_HASH_KEY` 하나(공개 검사의 고객명 대조 열쇠, 넣어 둠). 수치 열쇠는 쓰지 않음.
 - 레퍼런스 다시 만들기 : `python -X utf8 tools/ref_build.py --meta <HCG meta.json> --src <장 pptx 폴더> --build <작업 폴더> --lib library --hash rules/client_hash.json` (환경 변수 `ECOM_HASH_KEY` 필요 — 고객명 열쇠 해시)
+- 정리한 PPTX 묶음을 배포 파일로 올리기 전 : `python -X utf8 tools/check_zip.py <묶음.zip>` 이 「통과」일 때만 올린다.
 - 글꼴 : Pretendard — SIL Open Font License 1.1 (`style/fonts/Pretendard-LICENSE.txt`).
