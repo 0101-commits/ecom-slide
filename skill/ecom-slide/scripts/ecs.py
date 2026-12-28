@@ -261,12 +261,11 @@ def fetch_ecos(sid, since):
     _, stat, item, cyc = sid.split(":")
     t = date.today()
     ps = periods(cyc, since, (t.year, t.month))
+    asked, ps = len(ps), ps[-300:]  # 30번까지만 물으므로 넘치면 오래된 쪽을 뺌. 앞에서부터 받으면 최근 몇 해가 조용히 빠졌음
     rows, unit, name, calls = [], "", "", 0
     for i in range(0, len(ps), 10):  # 공개 시험 열쇠 sample 은 한 번에 10건까지
         w = ps[i:i + 10]
         calls += 1
-        if calls > 30:
-            break
         j = json.loads(http_get(f"https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/{stat}/{cyc}/{w[0]}/{w[-1]}/{item}"))
         for r in (j.get("StatisticSearch") or {}).get("row") or []:
             unit, name = r.get("UNIT_NAME", unit), r.get("ITEM_NAME1", name)
@@ -276,7 +275,8 @@ def fetch_ecos(sid, since):
                 rows.append([p, float(r["DATA_VALUE"])])
             except (TypeError, ValueError):
                 pass
-    return {"name": name, "unit": unit, "source": f"한국은행 ECOS {stat}({item}) · 공개 시험 열쇠", "data": rows, "calls": calls}
+    return {"name": name, "unit": unit, "source": f"한국은행 ECOS {stat}({item}) · 공개 시험 열쇠", "data": rows, "calls": calls,
+            **({"cut": f"한 번에 300개까지라 {rows[0][0]} 부터 받음"} if asked > 300 and rows else {})}
 
 
 def fetch_fred(sid, since):
@@ -309,7 +309,7 @@ def cmd_fetch(a):
     if not r["data"]:
         say({"error": f"받은 값이 없어요 : {a.id} — 번호를 확인해 주세요"}, 1)
     say({"ok": True, "id": a.id, "name": r["name"], "unit": r["unit"], "n": len(r["data"]), "first": r["data"][0], "last": r["data"][-3:],
-         "got": r["got"], "calls": r["calls"], "file": str(f)})
+         "got": r["got"], "calls": r["calls"], "file": str(f), **({"cut": r["cut"]} if r.get("cut") else {})})
 
 
 # ───────── mockup (목업 300) ─────────
