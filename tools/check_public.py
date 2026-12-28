@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 try:
-    from ref_build import hash_key, hit  # noqa: E402
+    from ref_build import client_hashes, hash_key, hit  # noqa: E402
 except ImportError as e:  # ref_build 는 lxml 을 씀
     sys.exit(f"공개 검사를 못 돌림 : {e} (pip install lxml)")
 
@@ -339,8 +339,10 @@ def main():
             n = scan_revs(rep, root, revs)
             notes.append(f"커밋 {n}개" + (f" — {note}" if note else ""))
     key = hash_key()
-    if key:
-        hashes = set(json.load(open(root / "rules" / "client_hash.json", encoding="utf-8"))["h"])
+    hashes = client_hashes(root / "rules" / "client_hash.json") if key else None
+    if key and hashes is None:  # 다른 열쇠로 대조하면 아무 이름도 안 걸려 통과로 보임
+        rep.fail("열쇠(ECOM_HASH_KEY)가 고객명 목록을 만든 열쇠와 달라 고객명 대조를 못 함")
+    elif key:
         for s, where in rep.strings.items():
             h = hit(s, hashes)
             if h:

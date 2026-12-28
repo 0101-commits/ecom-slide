@@ -1,6 +1,6 @@
 # 공개 검사(tools/check_public.py) · 훅(tools/install_hooks.py) 시험 — python -X utf8 tests/test_public_check.py
 # 임시 git 저장소에 시험 열쇠와 가짜 이름 2개(실제 고객이 아님)의 해시를 넣고 걸려야 할 곳에서 걸리는지 본다.
-#  · 열쇠가 없으면 통과로 세지 않음(로컬 · 비공개 = 건너뜀 끝 코드 2, 공개 저장소 GitHub 작업 = 실패)
+#  · 열쇠가 없으면 통과로 세지 않음(로컬 · 비공개 = 건너뜀 끝 코드 2, 공개 저장소 GitHub 작업 = 실패), 목록을 만든 열쇠와 다르면 실패
 #  · 파일 이름, svg · css · js · json 안 그림(base64)과 로고 묶음, 지난 커밋의 메시지와 더한 줄, 중간 커밋에만 있던 그림 파일
 #  · 구운 입체 모형(library/models/*.webp)은 같은 판 models.json 의 sha256 과 같을 때만 허용(맨 끝 트리 · 넣은 파일 · 지난 커밋)
 #  · 커밋 전(--staged) · 커밋 메시지(--message) · 올리기 전(--pre-push) 훅이 실제 git 커밋과 push 를 막는지
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from ref_build import _h, norm  # noqa: E402
+from ref_build import CHECK as KEY_WORD, _h, norm  # noqa: E402
 
 KEY = "test-only-key-not-a-secret"
 KO, EN = "뷁뚥퀣", "zqxvorb"   # 시험용 가짜 이름
@@ -85,6 +85,12 @@ with tempfile.TemporaryDirectory() as td:
     check(rc == 2 and "Traceback" not in out, f"출력이 cp949 여도 건너뜀(끝 코드 2) — 글자 때문에 죽어 커밋을 막지 않음 [{rc}: {last(out)[:80]}]")
     rc, out = run(repo)
     check(rc == 0 and "통과" in last(out), f"열쇠 있고 깨끗한 저장소 → 통과 [{rc}: {last(out)}]")
+    put(repo, "rules/client_hash.json", json.dumps({"check": _h(KEY_WORD, KEY), "h": [_h(norm(KO), KEY)]}))
+    rc, out = run(repo)
+    check(rc == 0, f"목록을 만든 열쇠 → 통과 [{rc}: {last(out)}]")
+    put(repo, "data/k.md", f"{KO} 보고\n")
+    rc, out = run(repo, ECOM_HASH_KEY="other-test-key-not-a-secret")
+    check(rc == 1 and "만든 열쇠와 달라" in out, f"목록을 만든 열쇠와 다름(이름이 있어도 하나도 안 걸림) → 실패 [{rc}: {last(out)}]")
 
     print("파일 이름")
     for rel in (f"library/보고_{KO}.json", f"data/{EN}-deck.json", f"data/{EN}_deck.md"):
