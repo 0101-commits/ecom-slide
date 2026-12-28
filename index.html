@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ecom-slide, 발표를 HTML 파일 하나로</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300744f'/%3E%3Cpath d='M8 23v-5M14 23v-9M20 23v-6M26 23V9' stroke='%23fff' stroke-width='3.4'/%3E%3C/svg%3E">
+<meta name="description" content="할 말과 숫자를 주면 맞는 도식을 골라 발표 장을 그리는 스킬의 공개 재료">
+<meta name="color-scheme" content="light">
+<style>
+:root {
+  --ink: #17241e; --sub: #51605a; --line: #dfe6e2; --tint: #eef5f1; --green: #00744f; --on: #ffffff;
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { overflow-x: clip; }
+body { background: var(--on); color: var(--ink); font: 400 17px/1.6 var(--font); word-break: keep-all; overflow-wrap: anywhere; }
+a { color: inherit; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: left; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; align-items: center; justify-content: space-between; height: 64px; font-weight: 700; }
+header a { display: inline-grid; align-items: center; min-height: 44px; }
+.open { padding-bottom: 56px; }
+h1 { font-size: 34px; line-height: 1.25; font-weight: 800; letter-spacing: -.03em; text-wrap: balance; }
+.say { margin-top: 10px; color: var(--sub); max-width: 32em; }
+.stage { margin: 24px -20px 0; }
+.screen { position: relative; aspect-ratio: 16 / 9; background: var(--tint); overflow: clip; }
+.screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.ctrl { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0 20px; }
+.ctrl p { margin-right: auto; font-weight: 700; line-height: 1.4; }
+.ctrl p span { display: block; font-weight: 400; font-size: 15px; color: var(--sub); }
+.step { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--tint); flex: none; }
+.step svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.go { display: grid; gap: 8px; margin-top: 24px; }
+.btn { display: grid; place-items: center; min-height: 56px; padding: 0 22px; border-radius: 12px; font-weight: 700; text-decoration: none; background: var(--tint); }
+.btn.main { background: var(--green); color: var(--on); }
+.btn:active, .step:active { opacity: .65; }
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 26px; line-height: 1.3; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
+.names { list-style: none; padding: 0; margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.names button { width: 100%; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.35; }
+.names [aria-current="true"] { color: var(--green); font-weight: 800; border-color: var(--green); }
+.order { counter-reset: n; list-style: none; padding: 0; margin-top: 16px; }
+.order a { counter-increment: n; display: grid; grid-template-columns: 36px 1fr; padding: 16px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+.order a::before { content: counter(n); grid-row: 1 / 3; font-weight: 800; color: var(--green); }
+.order b { font-size: 19px; line-height: 1.4; }
+.order span { color: var(--sub); }
+.how { margin-top: 12px; padding-left: 1.3em; display: grid; gap: 8px; }
+.how q { quotes: "「" "」"; font-weight: 700; }
+.fine { margin-top: 20px; color: var(--sub); }
+.fine a, header a { text-underline-offset: 4px; }
+@media (min-width: 720px) {
+  .stage { margin-inline: 0; } .screen { border: 1px solid var(--line); } .ctrl { padding: 14px 0 0; }
+  .go { grid-template-columns: auto auto; justify-content: start; } .names { grid-template-columns: repeat(3, 1fr); }
+  .order { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
+}
+@media (min-width: 1100px) {
+  h1 { font-size: 46px; }
+  .open { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 0 48px; align-items: start; padding: 24px 0 72px; }
+  .stage { grid-column: 2; grid-row: 1 / 3; margin: 0; } .go { grid-template-columns: 1fr; margin-top: 28px; }
+  .names { grid-template-columns: repeat(4, 1fr); } section { padding: 64px 0; }
+}
+@media (hover: hover) { .names button:hover, .order a:hover b { color: var(--green); } }
+</style>
+</head>
+<body>
+<header class="wrap"><span>ecom-slide</span><a href="https://github.com/0101-commits/ecom-slide">저장소 보기</a></header>
+<main class="wrap">
+  <div class="open">
+    <div><h1>발표를 HTML 파일 하나로</h1><p class="say">할 말과 숫자를 주면, 그 관계에 맞는 도식을 골라 장을 그립니다.</p></div>
+    <div class="stage">
+      <div class="screen"><iframe id="deck" src="gallery/home.html" title="넘겨 보는 발표 장" tabindex="-1"></iframe></div>
+      <div class="ctrl">
+        <p aria-live="polite"><b id="name"></b><span id="count"></span></p>
+        <button class="step" id="prev" type="button" aria-label="이전 장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button class="step" id="next" type="button" aria-label="다음 장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <div class="go"><a class="btn main" href="gallery/mockups.html">목업 533종 모두 보기</a><a class="btn" href="gallery/index.html">장표 짜임에서 고르기</a></div>
+  </div>
+  <section aria-labelledby="namesH"><h2 id="namesH">관계마다 다른 도식</h2><ul class="names" id="names"></ul></section>
+  <section aria-labelledby="orderH"><h2 id="orderH">장 하나를 만드는 순서</h2>
+    <ol class="order">
+      <li><a href="https://github.com/0101-commits/ecom-slide/blob/main/rules/1_story.md"><b>이야기</b><span>물음을 이어 발표의 줄거리를 세웁니다</span></a></li>
+      <li><a href="https://github.com/0101-commits/ecom-slide/blob/main/rules/2_head.md"><b>제목</b><span>장이 하려는 말을 두 줄로 씁니다</span></a></li>
+      <li><a href="https://github.com/0101-commits/ecom-slide/blob/main/rules/3_design.md"><b>설계</b><span>숫자 사이의 관계를 보고 도식을 고릅니다</span></a></li>
+      <li><a href="https://github.com/0101-commits/ecom-slide/blob/main/rules/4_body.md"><b>본문</b><span>차트와 도식, 시사점을 채웁니다</span></a></li>
+      <li><a href="https://github.com/0101-commits/ecom-slide/blob/main/rules/5_screen.md"><b>화면</b><span>넘길 때의 움직임을 정합니다</span></a></li>
+      <li><a href="https://github.com/0101-commits/ecom-slide/blob/main/rules/6_check.md"><b>점검</b><span>숫자와 글, 화면을 다시 확인합니다</span></a></li>
+    </ol>
+  </section>
+  <section aria-labelledby="howH"><h2 id="howH">쓰는 법</h2>
+    <ol class="how"><li>작업 저장소를 Claude 의 Code 탭으로 엽니다.</li><li><q>CW47 고용지표 발표 만들어 줘</q>처럼 말합니다.</li><li>나온 HTML 파일을 엽니다. 오른쪽 화살표로 넘기고, O 키로 모아 봅니다.</li></ol>
+    <p class="fine">이 저장소에는 발표 자료와 고객 이름, 열쇠를 올리지 않습니다. 폴더 설명과 공개 원칙은 <a href="https://github.com/0101-commits/ecom-slide#readme">저장소 안내</a>에 있습니다.</p>
+  </section>
+</main>
+<script>
+const NAMES = ["두 나라 금리 차이", "지역별 증감", "큰 갈래와 세부 구성", "서로 키우는 고리", "앞으로 갈릴 경로", "나라와 바다의 자리", "나머지를 풀어 보기", "무엇이 늘고 줄었나", "약마다 다른 곡선", "평소 범위와 올해", "계산 과정", "업체별 몫"];
+const frame = document.getElementById("deck"), list = document.getElementById("names");
+let at = 0, waiting = false;
+list.innerHTML = NAMES.map((name, i) => `<li><button type="button" data-i="${i}">${name}</button></li>`).join("");
+function label(to) {
+  at = (to + NAMES.length) % NAMES.length;
+  document.getElementById("name").textContent = NAMES[at];
+  document.getElementById("count").textContent = `${NAMES.length}장 가운데 ${at + 1}번째`;
+  list.querySelectorAll("button").forEach((button, i) => button.setAttribute("aria-current", i === at));
+}
+function show(to) {
+  label(to);
+  const deck = frame.contentWindow?.ECOMDeck;
+  if (deck) deck.go(at + 1); else waiting = true;
+}
+/* 장 안에서 밀거나 눌러 넘겨도 아래 이름이 따라오게 하고, 덱이 가져간 초점은 돌려놓는다 */
+function ready() {
+  const inner = frame.contentWindow, keep = inner.history.replaceState;
+  inner.history.replaceState = function (...args) { keep.apply(this, args); label(inner.ECOMDeck.state().i - 1); };
+  if (waiting) inner.ECOMDeck.go(at + 1);
+  if (document.activeElement === frame) frame.blur();
+}
+document.getElementById("prev").addEventListener("click", () => show(at - 1));
+document.getElementById("next").addEventListener("click", () => show(at + 1));
+list.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-i]");
+  if (!button) return;
+  show(+button.dataset.i);
+  document.querySelector(".stage").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+});
+label(0);
+if (frame.contentDocument?.readyState === "complete" && frame.contentWindow.ECOMDeck) ready(); else frame.addEventListener("load", ready, { once: true });
+</script>
+</body>
+</html>
