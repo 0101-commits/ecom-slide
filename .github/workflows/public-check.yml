@@ -5,10 +5,21 @@ name: public-check
 on:
   push:
   pull_request:
+permissions:
+  contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      - name: 고객명 열쇠 확인
+        if: github.event_name == 'push'   # 포크에서 온 PR 에는 비밀값이 없어 push 에서만
+        run: |
+          if [ -z "$ECOM_HASH_KEY" ]; then
+            echo "::error::ECOM_HASH_KEY 가 없어 고객명 대조를 못 함"
+            exit 1
+          fi
+        env:
+          ECOM_HASH_KEY: ${{ secrets.ECOM_HASH_KEY }}
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0   # 이번에 올라온 커밋 범위를 보려고 이력 전체
